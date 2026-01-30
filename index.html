@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>日语学习游戏大厅</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #FF6B6B;
+            --secondary: #4ECDC4;
+            --dark: #2C3E50;
+            --light: #f8f9fa;
+            --bg-gradient: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+        }
+
+        body {
+            font-family:  "Microsoft YaHei", sans-serif;
+            margin: 0;
+            padding: 0;
+            background-image: var(--bg-gradient);
+            color: var(--dark);
+            height: 100vh;
+            overflow: hidden; /* 防止主页出现双重滚动条 */
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 顶部导航 */
+        header {
+            background: white;
+            padding: 15px 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+            flex-shrink: 0;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        /* 游戏菜单区域 */
+        #menu-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 40px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .hero-text {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        .hero-text h1 { font-size: 2.5rem; margin-bottom: 10px; color: var(--dark); }
+        .hero-text p { color: #666; font-size: 1.1rem; }
+
+        .game-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        .game-card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            border: 2px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .game-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.15);
+            border-color: var(--secondary);
+        }
+
+        .icon-box {
+            width: 80px;
+            height: 80px;
+            background: #f0f7ff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            font-size: 2.5rem;
+            color: var(--primary);
+        }
+
+        .game-card h3 { margin: 10px 0; font-size: 1.4rem; }
+        .game-card p { color: #888; font-size: 0.95rem; line-height: 1.5; }
+        
+        .play-btn {
+            margin-top: 20px;
+            padding: 10px 25px;
+            background: var(--primary);
+            color: white;
+            border-radius: 25px;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* 游戏运行容器 (Iframe) */
+        #game-viewer {
+            display: none; /* 默认隐藏 */
+            flex: 1;
+            position: relative;
+            background: white;
+            width: 100%;
+            height: 100%;
+        }
+
+        #game-frame {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+        }
+
+        .back-bar {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            z-index: 1000;
+        }
+
+        .back-btn {
+            background: rgba(44, 62, 80, 0.8);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            backdrop-filter: blur(5px);
+            transition: 0.3s;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        .back-btn:hover {
+            background: var(--primary);
+            transform: scale(1.05);
+        }
+
+        /* 响应式适配 */
+        @media (max-width: 600px) {
+            .hero-text h1 { font-size: 1.8rem; }
+            .game-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 顶部栏 -->
+    <header>
+        <div class="logo" onclick="closeGame()">
+            <i class="fas fa-torii-gate"></i> 日语特训营
+        </div>
+        <div style="font-size: 0.9rem; color: #666;">
+            <i class="fab fa-github"></i> GitHub Version
+        </div>
+    </header>
+
+    <!-- 菜单界面 -->
+    <div id="menu-container">
+        <div class="hero-text">
+            <h1>选择你的挑战</h1>
+            <p>无需下载，点击即玩，随时随地背单词</p>
+        </div>
+
+        <div class="game-grid">
+            <!-- 游戏 1 -->
+            <div class="game-card" onclick="playGame('game1.html')">
+                <div class="icon-box" style="color: #FF6B6B; background: #ffebeb;">
+                    <i class="fas fa-fire"></i>
+                </div>
+                <h3>五十音·地狱特训</h3>
+                <p>包含限时闯关、记忆配对和一口气挑战。适合初学者巩固假名记忆。</p>
+                <button class="play-btn">开始特训</button>
+            </div>
+
+            <!-- 游戏 2 -->
+            <div class="game-card" onclick="playGame('game2.html')">
+                <div class="icon-box" style="color: #4ECDC4; background: #e0f7fa;">
+                    <i class="fas fa-cubes"></i>
+                </div>
+                <h3>五十音·分类消消乐</h3>
+                <p>清音、浊音、拗音专项训练。点击相同发音的方块进行消除。</p>
+                <button class="play-btn" style="background: #4ECDC4;">开始游戏</button>
+            </div>
+
+            <!-- 游戏 3 -->
+            <div class="game-card" onclick="playGame('game3.html')">
+                <div class="icon-box" style="color: #FFD166; background: #fff8e1;">
+                    <i class="fas fa-book-open"></i>
+                </div>
+                <h3>单词消消乐 (标日/人教)</h3>
+                <p>第6-8课重点词汇。将日语单词与中文释义配对消除，带有计时功能。</p>
+                <button class="play-btn" style="background: #FFD166; color: #333;">开始背词</button>
+            </div>
+
+            <!-- 游戏4 假名切切乐 -->
+            <div class="game-card" onclick="playGame('game4.html')">
+                <div class="icon-box" style="color: #9370DB; background: #f8f0ff;">
+                    <i class="fas fa-cut"></i>
+                </div>
+                <h3>假名切切乐</h3>
+                <p>水果忍者玩法！切中指定假名得分，干扰假名扣分，含时间/炸弹道具，支持双人对战。</p>
+                <button class="play-btn" style="background: #9370DB;">开始切假名</button>
+            </div>
+
+            <!-- 游戏5 语法拆分游戏 -->
+            <div class="game-card" onclick="playGame('game5.html')">
+                <div class="icon-box" style="color: #32CD32; background: #e8fff0;">
+                    <i class="fas fa-puzzle-piece"></i>
+                </div>
+                <h3>语法拆分特训</h3>
+                <p>将打乱的单词重新排序组成正确的句子。训练助词和语序逻辑。</p>
+                <button class="play-btn" style="background: #32CD32;">拆分语法</button>
+            </div>
+                        <!-- 游戏 6: 助词填空 -->
+            <div class="game-card" onclick="playGame('game6.html')">
+                <div class="icon-box" style="color: #009688; background: #E0F2F1;">
+                    <i class="fas fa-pen-nib"></i>
+                </div>
+                <h3>助词填空特训</h3>
+                <p>攻克“は/が/に/で”等助词难点！分入门/进阶/高阶难度，包含场景配图、智能朗读和自动错题本功能。</p>
+                <button class="play-btn" style="background: #009688;">挑战助词</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 游戏运行界面 -->
+    <div id="game-viewer">
+        <div class="back-bar">
+            <button class="back-btn" onclick="closeGame()">
+                <i class="fas fa-arrow-left"></i> 返回大厅
+            </button>
+        </div>
+        <iframe id="game-frame" src=""></iframe>
+    </div>
+
+    <script>
+        // 打开游戏
+        function playGame(url) {
+            const menu = document.getElementById('menu-container');
+            const viewer = document.getElementById('game-viewer');
+            const frame = document.getElementById('game-frame');
+
+            // 切换显示
+            menu.style.display = 'none';
+            viewer.style.display = 'block';
+            
+            // 加载游戏文件
+            frame.src = url;
+        }
+
+        // 关闭游戏返回菜单
+        function closeGame() {
+            const menu = document.getElementById('menu-container');
+            const viewer = document.getElementById('game-viewer');
+            const frame = document.getElementById('game-frame');
+
+            // 切换显示
+            viewer.style.display = 'none';
+            menu.style.display = 'flex';
+
+            // 清空 iframe src 以停止游戏声音和脚本运行
+            frame.src = "";
+        }
+    </script>
+</body>
+</html>

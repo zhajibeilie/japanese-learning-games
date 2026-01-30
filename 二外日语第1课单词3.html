@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>第一课单词·终极特训</title>
+    <style>
+        /* === 1. 引入自定义字体 === */
+        @font-face {
+            font-family: 'MyCustomFont';
+            /* 确保 font.ttf 和这个网页在同一个文件夹里 */
+            src: url('font.ttf') format('truetype'); 
+        }
+
+        :root {
+            --primary: #FF8B8B;   /* 更柔和的暖红色 */
+            --secondary: #61C0BF; /* 清新的蓝绿色 */
+            --dark: #4A4A4A;
+            --bg: #FAFAFA;
+        }
+
+        body {
+            /* 优先使用自定义字体，如果没有则使用系统字体 */
+            font-family: 'MyCustomFont', "Hiragino Sans", "Microsoft YaHei", sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            color: var(--dark);
+        }
+
+        /* 顶部导航 */
+        .navbar {
+            background: white;
+            width: 100%;
+            padding: 15px 0;
+            text-align: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .nav-title { margin: 0; color: var(--primary); font-size: 1.5rem; }
+        
+        .mode-switch {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 15px;
+        }
+
+        .mode-btn {
+            padding: 8px 20px;
+            border: 2px solid var(--primary);
+            background: white;
+            color: var(--primary);
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+            font-family: inherit; /* 继承自定义字体 */
+        }
+
+        .mode-btn.active { background: var(--primary); color: white; }
+
+        /* 错题导出按钮 (右上角) */
+        .export-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: #95a5a6;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .export-btn:hover { background: #7f8c8d; }
+
+        /* 游戏主容器 */
+        .game-container {
+            width: 90%;
+            max-width: 450px;
+            background: white;
+            border-radius: 24px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            text-align: center;
+            min-height: 500px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            color: #888;
+            font-size: 1rem;
+            margin-bottom: 15px;
+        }
+
+        /* 大字显示区 */
+        .big-word {
+            font-size: 4rem; /* 字号加大 */
+            font-weight: normal; /* 自定义字体一般不需要加粗 */
+            color: var(--dark);
+            margin: 30px 0;
+            min-height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            /* 确保日文也是用自定义字体 */
+            font-family: 'MyCustomFont', sans-serif; 
+        }
+
+        /* 选项按钮 */
+        .quiz-options { display: grid; gap: 12px; }
+        .opt-btn {
+            padding: 16px;
+            border: 2px solid #f0f0f0;
+            background: white;
+            border-radius: 16px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            color: #555;
+            transition: all 0.1s;
+            font-family: inherit; /* 按钮文字也用自定义字体 */
+        }
+        .opt-btn:active { transform: scale(0.98); }
+        .opt-btn.correct { background: #d4edda; color: #155724; border-color: #c3e6cb; }
+        .opt-btn.wrong { background: #f8d7da; color: #721c24; border-color: #f5c6cb; animation: shake 0.4s; }
+
+        /* 闪卡区域 */
+        .flash-area { display: flex; flex-direction: column; height: 100%; }
+        .answer-card {
+            background: #f8f9fa;
+            border: 2px dashed #ddd;
+            border-radius: 15px;
+            padding: 30px;
+            margin-top: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .answer-card.revealed { background: #fff; border-style: solid; border-color: var(--secondary); }
+        
+        .answer-content { display: none; animation: fadeIn 0.3s; }
+        .kana-text { font-size: 1.8rem; color: var(--primary); margin-bottom: 5px; }
+        .cn-text { font-size: 1.3rem; color: #666; }
+
+        .flash-controls { display: flex; gap: 10px; margin-top: 20px; display: none; }
+        .fc-btn { flex: 1; padding: 12px; border: none; border-radius: 12px; font-size: 1rem; color: white; cursor: pointer; font-family: inherit;}
+        
+        .hidden { display: none !important; }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    </style>
+</head>
+<body>
+
+<div class="navbar">
+    <h1 class="nav-title">🇯🇵 第一课单词</h1>
+    <button class="export-btn" onclick="exportMistakes()">📥 导出错题</button>
+    <div class="mode-switch">
+        <button class="mode-btn active" onclick="setMode('quiz')">⚔️ 闯关模式</button>
+        <button class="mode-btn" onclick="setMode('flash')">🎴 闪卡模式</button>
+    </div>
+</div>
+
+<div class="game-container">
+    <div class="status-bar">
+        <span id="mode-label">闯关模式</span>
+        <span>剩余: <b id="remain-count" style="color:var(--primary)">25</b></span>
+    </div>
+
+    <div id="game-content">
+        <div class="big-word" id="question-text">...</div>
+
+        <div id="quiz-area" class="quiz-options hidden"></div>
+
+        <div id="flash-area" class="hidden">
+            <div class="answer-card" id="answer-box" onclick="revealCard()">
+                <div id="mask-hint" style="color:#aaa;">👆 点击查看读音</div>
+                <div id="answer-content" class="answer-content">
+                    <div class="kana-text" id="ans-kana">...</div>
+                    <div class="cn-text" id="ans-cn">...</div>
+                </div>
+            </div>
+            <div class="flash-controls" id="fc-controls">
+                <button class="fc-btn" style="background:#ff7675" onclick="handleFlashResult(false)">🤔 没记住</button>
+                <button class="fc-btn" style="background:#00b894" onclick="handleFlashResult(true)">✅ 记住了</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="win-screen" class="hidden">
+        <div style="font-size:5rem;">🎉</div>
+        <h2>太棒了！全部通关</h2>
+        <p>你的日语越来越好了！</p>
+        <button class="mode-btn active" onclick="restart()">再来一局</button>
+    </div>
+</div>
+
+<script>
+    // 数据源
+    const fullData = [
+        { ja: "これ", kana: "これ", cn: "这个 (近称)" },
+        { ja: "机", kana: "つくえ", cn: "桌子" },
+        { ja: "それ", kana: "それ", cn: "那个 (中称)" },
+        { ja: "ノート", kana: "ノート", cn: "笔记本" },
+        { ja: "あれ", kana: "あれ", cn: "那个 (远称)" },
+        { ja: "本", kana: "ほん", cn: "书" },
+        { ja: "何", kana: "なん", cn: "什么" },
+        { ja: "新聞", kana: "しんぶん", cn: "报纸" },
+        { ja: "辞書", kana: "じしょ", cn: "词典" },
+        { ja: "鉛筆", kana: "えんぴつ", cn: "铅笔" },
+        { ja: "王", kana: "ワン", cn: "王 (姓氏)" },
+        { ja: "～さん", kana: "～さん", cn: "～先生/女士" },
+        { ja: "中国", kana: "ちゅうごく", cn: "中国" },
+        { ja: "～人", kana: "～じん", cn: "～人" },
+        { ja: "か", kana: "か", cn: "吗 (疑问助词)" },
+        { ja: "はい", kana: "はい", cn: "是/对" },
+        { ja: "私", kana: "わたし", cn: "我" },
+        { ja: "田中", kana: "たなか", cn: "田中" },
+        { ja: "も", kana: "も", cn: "也" },
+        { ja: "いいえ", kana: "いいえ", cn: "不/不是" },
+        { ja: "日本", kana: "にほん", cn: "日本" },
+        { ja: "日本人", kana: "にほんじん", cn: "日本人" },
+        { ja: "あなた", kana: "あなた", cn: "你" },
+        { ja: "佐藤", kana: "さとう", cn: "佐藤" },
+        { ja: "そう", kana: "そう", cn: "是的/那样" }
+    ];
+
+    // 全局变量
+    let currentMode = 'quiz';
+    let pool = [];
+    let currentItem = null;
+    let mistakes = new Set(); // 使用 Set 自动去重，存储错题
+
+    // === 2. 优质发音播放器 (自动降级策略) ===
+    function playAudio(text) {
+        // 尝试使用谷歌在线语音 (质量高，需联网)
+        const audio = new Audio(`https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&q=${encodeURIComponent(text)}&tl=ja`);
+        
+        audio.play().catch(e => {
+            console.log("在线语音失败，切换回系统语音");
+            // 如果在线播放失败（没网或被拦截），回退到系统自带 TTS
+            if('speechSynthesis' in window) {
+                const u = new SpeechSynthesisUtterance(text);
+                u.lang = 'ja-JP';
+                // 尝试强制指定日语声音
+                const voices = window.speechSynthesis.getVoices();
+                const jpVoice = voices.find(v => v.lang.includes('ja'));
+                if(jpVoice) u.voice = jpVoice;
+                window.speechSynthesis.speak(u);
+            }
+        });
+    }
+
+    // === 3. 错题导出功能 ===
+    function exportMistakes() {
+        if(mistakes.size === 0) {
+            alert("目前还没有错题哦！太棒了！");
+            return;
+        }
+
+        let content = "【我的错题本】\n\n";
+        mistakes.forEach(item => {
+            content += `${item.ja} (${item.kana}) - ${item.cn}\n`;
+        });
+
+        // 创建下载链接
+        const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "日语错题本.txt";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    }
+
+    // 记录错题
+    function addMistake(item) {
+        mistakes.add(item);
+    }
+
+    // --- 游戏逻辑 ---
+
+    function restart() {
+        pool = [...fullData];
+        document.getElementById('win-screen').classList.add('hidden');
+        document.getElementById('game-content').classList.remove('hidden');
+        nextQuestion();
+    }
+
+    function setMode(mode) {
+        currentMode = mode;
+        document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+        event.target.classList.add('active');
+        document.getElementById('mode-label').innerText = mode === 'quiz' ? '闯关模式' : '闪卡模式';
+        restart();
+    }
+
+    function nextQuestion() {
+        document.getElementById('remain-count').innerText = pool.length;
+        if(pool.length === 0) {
+            document.getElementById('game-content').classList.add('hidden');
+            document.getElementById('win-screen').classList.remove('hidden');
+            return;
+        }
+
+        const idx = Math.floor(Math.random() * pool.length);
+        currentItem = pool[idx];
+
+        const qText = document.getElementById('question-text');
+        qText.innerText = currentItem.ja;
+        
+        // 动态字号
+        if(currentItem.ja.length > 4) qText.style.fontSize = "3rem";
+        else qText.style.fontSize = "4rem";
+
+        if(currentMode === 'quiz') {
+            document.getElementById('quiz-area').classList.remove('hidden');
+            document.getElementById('flash-area').classList.add('hidden');
+            renderQuiz();
+        } else {
+            document.getElementById('quiz-area').classList.add('hidden');
+            document.getElementById('flash-area').classList.remove('hidden');
+            resetFlash();
+        }
+    }
+
+    // 渲染闯关选项
+    function renderQuiz() {
+        const container = document.getElementById('quiz-area');
+        container.innerHTML = '';
+        
+        let opts = [currentItem];
+        let others = fullData.filter(i => i.ja !== currentItem.ja).sort(() => Math.random() - 0.5).slice(0, 3);
+        opts.push(...others);
+        opts.sort(() => Math.random() - 0.5);
+
+        opts.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'opt-btn';
+            btn.innerText = opt.cn;
+            btn.onclick = () => checkQuiz(btn, opt);
+            container.appendChild(btn);
+        });
+    }
+
+    function checkQuiz(btn, opt) {
+        const allBtns = document.querySelectorAll('.opt-btn');
+        allBtns.forEach(b => b.disabled = true);
+
+        if(opt.ja === currentItem.ja) {
+            btn.classList.add('correct');
+            playAudio(currentItem.ja); // 播放优质读音
+            pool = pool.filter(i => i.ja !== currentItem.ja);
+            setTimeout(nextQuestion, 800);
+        } else {
+            btn.classList.add('wrong');
+            navigator.vibrate(200);
+            addMistake(currentItem); // 记入错题
+            // 标出正确答案
+            allBtns.forEach(b => { if(b.innerText === currentItem.cn) b.classList.add('correct'); });
+            setTimeout(nextQuestion, 1500);
+        }
+    }
+
+    // 闪卡逻辑
+    let isRevealed = false;
+    function resetFlash() {
+        isRevealed = false;
+        const box = document.getElementById('answer-box');
+        box.classList.remove('revealed');
+        document.getElementById('mask-hint').style.display = 'block';
+        document.getElementById('answer-content').style.display = 'none';
+        document.getElementById('fc-controls').style.display = 'none';
+    }
+
+    function revealCard() {
+        if(isRevealed) return;
+        isRevealed = true;
+        
+        document.getElementById('answer-box').classList.add('revealed');
+        document.getElementById('mask-hint').style.display = 'none';
+        document.getElementById('answer-content').style.display = 'block';
+        
+        document.getElementById('ans-kana').innerText = currentItem.kana;
+        document.getElementById('ans-cn').innerText = currentItem.cn;
+        
+        playAudio(currentItem.ja); // 播放优质读音
+        document.getElementById('fc-controls').style.display = 'flex';
+    }
+
+    function handleFlashResult(known) {
+        if(known) {
+            pool = pool.filter(i => i.ja !== currentItem.ja);
+        } else {
+            addMistake(currentItem); // 记入错题
+        }
+        nextQuestion();
+    }
+
+    // 初始化
+    setMode('quiz');
+    // 预加载一下语音以防卡顿
+    window.speechSynthesis.getVoices();
+
+</script>
+</body>
+</html>

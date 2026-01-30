@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>五十音分类消消乐</title>
+    <style>
+        body {
+            background-color: #e8f5e9;
+            font-family: 'SimHei', '黑体', sans-serif;
+            text-align: center;
+        }
+        #game-container {
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+        .control-panel {
+            margin: 20px;
+        }
+        button {
+            background-color: #81c784;
+            color: white;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 20px;
+            margin: 10px;
+            transition: all 0.3s;
+        }
+        button.active {
+            background-color: #4CAF50;
+        }
+        .info-panel {
+            font-size: 28px;
+            color: #2e7d32;
+            margin: 20px;
+        }
+        .kana-block {
+            display: inline-block;
+            width: 110px;
+            height: 110px;
+            background-color: #a5d6a7;
+            margin: 10px;
+            line-height: 110px;
+            font-size: 32px;
+            cursor: pointer;
+            border-radius: 15px;
+            transition: all 0.3s;
+            color: #1b5e20;
+            box-shadow: 3px 3px 6px rgba(0,0,0,0.2);
+        }
+        .kana-block.selected {
+            background-color: #4caf50;
+            transform: scale(1.1);
+        }
+        .kana-block.matched {
+            background-color: #c8e6c9;
+            opacity: 0.5;
+            cursor: default;
+        }
+        #game-board {
+            margin: 30px 0;
+            display: none;
+        }
+        #result {
+            font-size: 32px;
+            color: #d32f2f;
+            height: 50px;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <h1 style="font-size: 42px;">五十音达人挑战 🎌</h1>
+        
+        <div class="control-panel">
+            <button id="seion-btn" class="active">清音</button>
+            <button id="yoon-btn" class="active">拗音</button>
+            <button id="dakuon-btn" class="active">浊音/半浊音</button>
+        </div>
+        
+        <div class="control-panel">
+            <button id="start-btn">スタート</button>
+            <button id="reset-btn">リセット</button>
+        </div>
+
+        <div class="info-panel">
+            <span>残り時間：<span id="timer">40</span>秒</span>
+            <span style="margin-left: 50px">得点：<span id="score">0</span>/50</span>
+        </div>
+
+        <div id="game-board"></div>
+        <div id="result"></div>
+    </div>
+
+    <script>
+        // 分类假名数据
+        const kanaData = {
+            seion: [
+                ["な","ナ"], ["に","ニ"], ["ぬ","ヌ"], ["ね","ネ"], ["の","ノ"],
+                ["は","ハ"], ["ひ","ヒ"], ["ふ","フ"], ["お","オ"], ["ほ","ホ"],
+                ["ま","マ"], ["み","ミ"], ["む","ム"], ["め","メ"], ["も","モ"],
+                ["や","ヤ"], ["ゆ","ユ"], ["よ","ヨ"], ["わ","ワ"], ["を","ヲ"]
+            ],
+            yoon: [
+                ["きゃ","キャ"], ["きゅ","キュ"], ["きょ","キョ"], ["しゃ","シャ"],
+                ["しゅ","シュ"], ["しょ","ショ"], ["ちゃ","チャ"], ["ちゅ","チュ"],
+                ["ちょ","チョ"], ["にゃ","ニャ"], ["にゅ","ニュ"], ["にょ","ニョ"],
+                ["みゃ","ミャ"], ["ひゃ","ヒャ"], ["ひゅ","ヒュ"], ["みゅ","ミュ"],
+                ["みょ","ミョ"], ["りゃ","リャ"], ["りゅ","リュ"], ["りょ","リョ"]
+            ],
+            dakuon: [
+                ["が","ガ"], ["ぐ","グ"], ["げ","ゲ"], ["ご","ゴ"], ["ざ","ザ"],
+                ["じ","ジ"], ["ず","ズ"], ["ぜ","ゼ"], ["ぞ","ゾ"], ["だ","ダ"],
+                ["で","デ"], ["ど","ド"], ["ば","バ"], ["ぶ","ブ"], ["ぼ","ボ"],
+                ["ぴ","ピ"], ["ぷ","プ"], ["ぺ","ペ"], ["ぽ","ポ"], ["び","ビ"]
+            ]
+        };
+
+        let selectedBlocks = [];
+        let score = 0;
+        let timeLeft = 40;
+        let timerId;
+        let isPlaying = false;
+        let activeCategories = new Set(['seion', 'yoon', 'dakuon']);
+
+        // 初始化按钮事件
+        document.querySelectorAll('.control-panel button').forEach(btn => {
+            if(btn.id.includes('-btn') && btn.id !== 'start-btn' && btn.id !== 'reset-btn') {
+                btn.addEventListener('click', toggleCategory);
+            }
+        });
+        document.getElementById('start-btn').addEventListener('click', startGame);
+        document.getElementById('reset-btn').addEventListener('click', resetGame);
+
+        function toggleCategory(e) {
+            const category = e.target.id.replace('-btn', '');
+            e.target.classList.toggle('active');
+            if(activeCategories.has(category)) {
+                activeCategories.delete(category);
+            } else {
+                activeCategories.add(category);
+            }
+        }
+
+        function startGame() {
+            if(isPlaying || activeCategories.size === 0) return;
+            isPlaying = true;
+            document.getElementById('game-board').style.display = 'block';
+            initGame();
+        }
+
+        function resetGame() {
+            clearInterval(timerId);
+            isPlaying = false;
+            score = 0;
+            timeLeft = 40;
+            document.getElementById('score').textContent = 0;
+            document.getElementById('timer').textContent = 40;
+            document.getElementById('result').textContent = '';
+            document.getElementById('game-board').style.display = 'none';
+            selectedBlocks = [];
+        }
+
+        function initGame() {
+            const gameBoard = document.getElementById("game-board");
+            gameBoard.innerHTML = "";
+            
+            // 从激活分类中随机选择10对假名
+            let allPairs = [];
+            activeCategories.forEach(cat => {
+                allPairs.push(...kanaData[cat]);
+            });
+            
+            let selectedPairs = allPairs.sort(() => Math.random() - 0.5).slice(0, 10);
+            let mixedKana = selectedPairs.flatMap(pair => [pair[0], pair[1]])
+                                .sort(() => Math.random() - 0.5);
+
+            mixedKana.forEach(kana => {
+                const block = document.createElement("div");
+                block.className = "kana-block";
+                block.textContent = kana;
+                block.addEventListener("click", handleClick);
+                gameBoard.appendChild(block);
+            });
+
+            startTimer();
+        }
+
+        function handleClick(e) {
+            if(!isPlaying) return;
+            const block = e.target;
+            if (block.classList.contains("matched") || selectedBlocks.includes(block)) return;
+
+            block.classList.add("selected");
+            selectedBlocks.push(block);
+
+            if (selectedBlocks.length === 2) {
+                checkMatch();
+            }
+        }
+
+        function checkMatch() {
+            const [block1, block2] = selectedBlocks;
+            let isMatch = false;
+            
+            Object.values(kanaData).forEach(group => {
+                group.forEach(pair => {
+                    if ((pair[0] === block1.textContent && pair[1] === block2.textContent) ||
+                        (pair[1] === block1.textContent && pair[0] === block2.textContent)) {
+                        isMatch = true;
+                    }
+                });
+            });
+
+            if (isMatch) {
+                block1.classList.add("matched");
+                block2.classList.add("matched");
+                score += 5;
+                document.getElementById("score").textContent = score;
+                checkGameComplete();
+            } else {
+                setTimeout(() => {
+                    block1.classList.remove("selected");
+                    block2.classList.remove("selected");
+                }, 500);
+            }
+            selectedBlocks = [];
+        }
+
+        function checkGameComplete() {
+            if (score >= 50) {
+                gameOver(true);
+            }
+        }
+
+        function startTimer() {
+            clearInterval(timerId);
+            timeLeft = 40;
+            document.getElementById("timer").textContent = timeLeft;
+            
+            timerId = setInterval(() => {
+                timeLeft--;
+                document.getElementById("timer").textContent = timeLeft;
+                
+                if (timeLeft <= 0) {
+                    gameOver(false);
+                }
+            }, 1000);
+        }
+
+        function gameOver(success) {
+            clearInterval(timerId);
+            isPlaying = false;
+            document.getElementById("result").textContent = success ? 
+                "🎌 完全クリア！おめでとう！" : "💦 時間切れです...";
+            document.querySelectorAll(".kana-block").forEach(block => {
+                block.style.pointerEvents = "none";
+            });
+        }
+    </script>
+</body>
+</html>

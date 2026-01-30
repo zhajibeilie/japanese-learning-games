@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>日语假名切切乐</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #222; font-family: sans-serif; touch-action: none; }
+        canvas { display: block; width: 100%; height: 100%; }
+        #ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+        .hud { position: absolute; color: white; font-weight: bold; text-shadow: 2px 2px 0 #000; pointer-events: auto; }
+        #score-board { top: 20px; left: 20px; font-size: 24px; }
+        #timer-board { top: 20px; right: 20px; font-size: 24px; color: #FFD700; }
+        #target-hint { top: 60px; left: 50%; transform: translateX(-50%); font-size: 30px; color: #00ff00; text-align: center; width: 100%; }
+        
+        /* 菜单样式 */
+        #menu-overlay { 
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(0,0,0,0.85); display: flex; flex-direction: column; 
+            justify-content: center; align-items: center; pointer-events: auto; z-index: 10;
+        }
+        h1 { color: #FF6B6B; font-size: 40px; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 2px; }
+        .btn {
+            background: linear-gradient(45deg, #FF6B6B, #FF8E53); border: none; padding: 15px 40px;
+            margin: 10px; color: white; font-size: 20px; border-radius: 30px; cursor: pointer;
+            transition: transform 0.2s; box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+        }
+        .btn:hover { transform: scale(1.1); }
+        .mode-desc { color: #ccc; margin-bottom: 30px; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <div id="ui-layer">
+        <div id="score-board" class="hud">得分: 0</div>
+        <div id="timer-board" class="hud">60s</div>
+        <div id="target-hint" class="hud"></div>
+    </div>
+
+    <div id="menu-overlay">
+        <h1>🗡️ 假名切切乐</h1>
+        <p class="mode-desc">像切水果一样切碎正确的假名！小心炸弹！</p>
+        <button class="btn" onclick="startGame('kana')">假名特训模式</button>
+        <button class="btn" onclick="startGame('word')">单词识别模式</button>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let width, height;
+
+    // 游戏状态
+    let gameState = 'menu'; // menu, playing, gameover
+    let gameMode = 'kana'; // kana, word
+    let score = 0;
+    let timeLeft = 60;
+    let fruits = [];
+    let particles = [];
+    let sliceTrail = [];
+    let isMouseDown = false;
+    let lastMousePos = {x:0, y:0};
+    let spawnRate = 60; // 帧数
+    let frameCount = 0;
+    let targetChar = ""; // 当前目标（如 "あ行" 或 "挨拶"）
+    let gameLoopId;
+    let timerInterval;
+
+    // 数据源
+    const kanaGroups = {
+        'あ行': ['あ','い','う','え','お'],
+        'か行': ['か','き','く','け','こ'],
+        'さ行': ['さ','し','す','せ','そ']
+    };
+    const words = [
+        {w:'挨拶', h:['あ','い','さ','つ']},
+        {w:'学生', h:['が','く','せ','い']},
+        {w:'先生', h:['せ','ん','せ','い']}
+    ];
+
+    // 初始化画布
+    function resize() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // === 游戏逻辑 ===
+
+    function startGame(mode) {
+        gameMode = mode;
+        gameState = 'playing';
+        score = 0;
+        timeLeft = 60;
+        fruits = [];
+        particles = [];
+        document.getElementById('menu-overlay').style.display = 'none';
+        document.getElementById('score-board').innerText = "得分: 0";
+        
+        setNewTarget();
+        
+        // 启动计时器
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            if(gameState !== 'playing') return;
+            timeLeft--;
+            document.getElementById('timer-board').innerText = timeLeft + 's';
+            if(timeLeft <= 0) endGame();
+        }, 1000);
+
+        cancelAnimationFrame(gameLoopId);
+        loop();
+    }
+
+    function setNewTarget() {
+        if (gameMode === 'kana') {
+            const keys = Object.keys(kanaGroups);
+            const key = keys[Math.floor(Math.random() * keys.length)];
+            targetChar = key; // 例如 "あ行"
+            document.getElementById('target-hint').innerText = `切掉: ${targetChar} 的假名!`;
+        } else {
+            const wordObj = words[Math.floor(Math.random() * words.length)];
+            targetChar = wordObj.w; // 例如 "挨拶"
+            document.getElementById('target-hint').innerText = `切掉包含: ${targetChar} 的假名!`;
+        }
+    }
+
+    function endGame() {
+        gameState = 'gameover';
+        clearInterval(timerInterval);
+        document.getElementById('menu-overlay').style.display = 'flex';
+        document.querySelector('#menu-overlay h1').innerText = "游戏结束";
+        document.querySelector('.mode-desc').innerText = `最终得分: ${score}`;
+    }
+
+    // === 物体类 ===
+
+    class Fruit {
+        constructor() {
+            this.x = Math.random() * (width - 100) + 50;
+            this.y = height + 50;
+            // 物理属性
+            this.vx = (Math.random() - 0.5) * 4; // 水平速度
+            this.vy = -(Math.random() * 5 + 10); // 垂直向上速度
+            this.gravity = 0.15;
+            this.rotation = 0;
+            this.rotSpeed = (Math.random() - 0.5) * 0.2;
+            this.size = 35;
+            this.active = true;
+            
+            // 决定类型
+            const rand = Math.random();
+            if (rand < 0.1) this.type = 'bomb';
+            else if (rand < 0.15) this.type = 'time';
+            else this.type = 'normal';
+
+            // 决定内容
+            if (this.type === 'normal') {
+                this.color = '#FF6B6B';
+                if (gameMode === 'kana') {
+                    // 随机取一个假名
+                    const allKana = Object.values(kanaGroups).flat();
+                    this.text = allKana[Math.floor(Math.random() * allKana.length)];
+                    // 判断是否正确
+                    this.isCorrect = kanaGroups[targetChar].includes(this.text);
+                } else {
+                    // 单词模式
+                    const allKana = "あいうえおかきくけこさしすせそ".split("");
+                    // 50%概率生成正确单词里的假名
+                    const currentWordObj = words.find(w => w.w === targetChar);
+                    if (Math.random() > 0.5) {
+                        this.text = currentWordObj.h[Math.floor(Math.random() * currentWordObj.h.length)];
+                        this.isCorrect = true;
+                    } else {
+                        this.text = allKana[Math.floor(Math.random() * allKana.length)];
+                        this.isCorrect = false;
+                    }
+                }
+                if(this.isCorrect) this.color = '#4ECDC4'; // 正确的是青色，错误的是红色
+            } else if (this.type === 'bomb') {
+                this.text = '💣';
+                this.color = '#000';
+            } else {
+                this.text = '⏰';
+                this.color = '#FFD700';
+            }
+        }
+
+        update() {
+            this.x += this.vx;
+            this.y += this.vy;
+            this.vy += this.gravity;
+            this.rotation += this.rotSpeed;
+
+            // 边界移除
+            if (this.y > height + 100) this.active = false;
+        }
+
+        draw() {
+            ctx.save();
+            ctx.translate(this.x, this.y);
+            ctx.rotate(this.rotation);
+            
+            // 绘制圆球背景
+            ctx.beginPath();
+            ctx.arc(0, 0, this.size, 0, Math.PI * 2);
+            ctx.fillStyle = this.color;
+            ctx.fill();
+            ctx.strokeStyle = "white";
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // 绘制文字
+            ctx.fillStyle = "white";
+            ctx.font = "bold 24px Arial";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(this.text, 0, 0);
+
+            ctx.restore();
+        }
+    }
+
+    class Particle {
+        constructor(x, y, color) {
+            this.x = x; this.y = y;
+            this.vx = (Math.random() - 0.5) * 10;
+            this.vy = (Math.random() - 0.5) * 10;
+            this.life = 1.0;
+            this.color = color;
+        }
+        update() {
+            this.x += this.vx;
+            this.y += this.vy;
+            this.life -= 0.03;
+        }
+        draw() {
+            ctx.globalAlpha = this.life;
+            ctx.fillStyle = this.color;
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, 5, 0, Math.PI*2);
+            ctx.fill();
+            ctx.globalAlpha = 1.0;
+        }
+    }
+
+    // === 交互逻辑 ===
+    ['mousedown', 'touchstart'].forEach(evt => canvas.addEventListener(evt, e => {
+        isMouseDown = true;
+        sliceTrail = [];
+        const pos = getPos(e);
+        lastMousePos = pos;
+    }));
+
+    ['mousemove', 'touchmove'].forEach(evt => canvas.addEventListener(evt, e => {
+        if (!isMouseDown) return;
+        const pos = getPos(e);
+        sliceTrail.push(pos);
+        if (sliceTrail.length > 8) sliceTrail.shift();
+        
+        checkSlice(pos);
+        lastMousePos = pos;
+    }));
+
+    ['mouseup', 'touchend'].forEach(evt => canvas.addEventListener(evt, () => {
+        isMouseDown = false;
+        sliceTrail = [];
+    }));
+
+    function getPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: clientX - rect.left, y: clientY - rect.top };
+    }
+
+    function checkSlice(currPos) {
+        fruits.forEach(f => {
+            if (!f.active) return;
+            // 简单的距离碰撞检测
+            const dx = currPos.x - f.x;
+            const dy = currPos.y - f.y;
+            const dist = Math.sqrt(dx*dx + dy*dy);
+
+            if (dist < f.size) {
+                sliceFruit(f);
+            }
+        });
+    }
+
+    function sliceFruit(f) {
+        f.active = false;
+        createExplosion(f.x, f.y, f.color);
+
+        if (f.type === 'bomb') {
+            endGame();
+        } else if (f.type === 'time') {
+            timeLeft += 10;
+            score += 5;
+            showFloatText(f.x, f.y, "+10s");
+        } else {
+            // 普通水果
+            if (f.isCorrect) {
+                score += 10;
+                showFloatText(f.x, f.y, "+10");
+            } else {
+                score -= 5;
+                showFloatText(f.x, f.y, "-5", "red");
+                // 震动反馈
+                if(navigator.vibrate) navigator.vibrate(200);
+            }
+        }
+        document.getElementById('score-board').innerText = "得分: " + score;
+        
+        // 偶尔切换目标
+        if (score > 0 && score % 50 === 0) setNewTarget();
+    }
+
+    function createExplosion(x, y, color) {
+        for(let i=0; i<10; i++) particles.push(new Particle(x, y, color));
+    }
+
+    function showFloatText(x, y, text, color="white") {
+        // 简单的浮动文字逻辑可以扩展，这里简化处理
+    }
+
+    // === 主循环 ===
+    function loop() {
+        if (gameState !== 'playing') return;
+        gameLoopId = requestAnimationFrame(loop);
+
+        ctx.fillStyle = '#222';
+        ctx.fillRect(0, 0, width, height);
+
+        // 生成水果
+        frameCount++;
+        if (frameCount % spawnRate === 0) {
+            fruits.push(new Fruit());
+            // 难度递增
+            if (spawnRate > 20) spawnRate -= 0.1; 
+        }
+
+        // 更新绘制水果
+        fruits.forEach(f => {
+            if (f.active) {
+                f.update();
+                f.draw();
+            }
+        });
+
+        // 粒子
+        particles.forEach((p, i) => {
+            p.update();
+            p.draw();
+            if (p.life <= 0) particles.splice(i, 1);
+        });
+
+        // 刀光
+        if (sliceTrail.length > 1) {
+            ctx.beginPath();
+            ctx.moveTo(sliceTrail[0].x, sliceTrail[0].y);
+            for (let i = 1; i < sliceTrail.length; i++) {
+                ctx.lineTo(sliceTrail[i].x, sliceTrail[i].y);
+            }
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.8)";
+            ctx.lineWidth = 5;
+            ctx.lineCap = "round";
+            ctx.stroke();
+        }
+    }
+
+</script>
+</body>
+</html>
