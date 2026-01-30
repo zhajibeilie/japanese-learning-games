@@ -1,264 +1,445 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <title>五十音分类消消乐</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>五十音消消乐</title>
     <style>
-        body {
-            background-color: #e8f5e9;
-            font-family: 'SimHei', '黑体', sans-serif;
-            text-align: center;
+        :root {
+            --primary: #58cc02; /* 多邻国绿 */
+            --primary-dark: #46a302;
+            --bg-color: #f0f2f5;
+            --card-bg: #ffffff;
+            --text-color: #3c3c3c;
+            --selected: #ddf4ff;
+            --selected-border: #1cb0f6;
+            --matched: #d7ffb8;
         }
+
+        body {
+            background-color: var(--bg-color);
+            font-family: "Nunito", "M plus Rounded 1c", "Microsoft YaHei", sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 顶部状态栏 */
+        .header {
+            width: 100%;
+            background: white;
+            padding: 15px 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-sizing: border-box;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .stat-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .stat-label { font-size: 12px; color: #999; font-weight: bold; }
+        .stat-value { font-size: 20px; font-weight: 800; color: var(--text-color); }
+        .stat-value.timer { color: #ff9600; }
+
+        /* 游戏区域 */
         #game-container {
-            max-width: 1200px;
-            margin: 20px auto;
+            width: 100%;
+            max-width: 600px;
+            padding: 20px;
+            box-sizing: border-box;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        /* 网格布局 - 核心修改：手机端自动适应 */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr); /* 手机默认4列 */
+            gap: 12px;
+            width: 100%;
+        }
+
+        /* 卡片样式 - 仿单词卡 */
+        .card {
+            background: var(--card-bg);
+            aspect-ratio: 1; /* 保持正方形 */
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--text-color);
+            box-shadow: 0 4px 0 #e5e5e5; /* 3D 按钮效果 */
+            border: 2px solid #e5e5e5;
+            cursor: pointer;
+            transition: transform 0.1s, background 0.2s, border 0.2s;
+            position: relative;
+        }
+
+        .card:active {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+
+        .card.selected {
+            background: var(--selected);
+            border-color: var(--selected-border);
+            color: var(--selected-border);
+            box-shadow: 0 4px 0 #1899d6;
+        }
+
+        .card.matched {
+            background: var(--matched);
+            border-color: transparent;
+            color: var(--primary-dark);
+            box-shadow: none;
+            opacity: 0; /* 匹配后消失，或者设为 0.5 变淡 */
+            transform: scale(0.8);
+            pointer-events: none;
+            transition: opacity 0.5s, transform 0.5s;
+        }
+
+        /* 启动/设置 遮罩层 */
+        #overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.95);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
             padding: 20px;
         }
-        .control-panel {
-            margin: 20px;
+
+        h1 { color: var(--text-color); margin-bottom: 30px; }
+
+        .category-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
         }
-        button {
-            background-color: #81c784;
+
+        .cat-btn {
+            padding: 10px 20px;
+            border-radius: 20px;
+            border: 2px solid #e5e5e5;
+            background: white;
+            color: #999;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .cat-btn.active {
+            background: var(--primary);
             color: white;
-            padding: 15px 30px;
+            border-color: var(--primary-dark);
+            box-shadow: 0 4px 0 var(--primary-dark);
+        }
+
+        .start-btn {
+            background: var(--primary);
+            color: white;
+            font-size: 1.2rem;
+            padding: 15px 60px;
+            border-radius: 30px;
             border: none;
-            border-radius: 25px;
+            font-weight: 900;
+            box-shadow: 0 5px 0 var(--primary-dark);
             cursor: pointer;
-            font-size: 20px;
-            margin: 10px;
-            transition: all 0.3s;
+            transition: transform 0.1s;
         }
-        button.active {
-            background-color: #4CAF50;
+        .start-btn:active { transform: translateY(5px); box-shadow: none; }
+
+        /* 结果提示 */
+        #result-toast {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            text-align: center;
+            z-index: 200;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         }
-        .info-panel {
-            font-size: 28px;
-            color: #2e7d32;
-            margin: 20px;
-        }
-        .kana-block {
-            display: inline-block;
-            width: 110px;
-            height: 110px;
-            background-color: #a5d6a7;
-            margin: 10px;
-            line-height: 110px;
-            font-size: 32px;
-            cursor: pointer;
-            border-radius: 15px;
-            transition: all 0.3s;
-            color: #1b5e20;
-            box-shadow: 3px 3px 6px rgba(0,0,0,0.2);
-        }
-        .kana-block.selected {
-            background-color: #4caf50;
-            transform: scale(1.1);
-        }
-        .kana-block.matched {
-            background-color: #c8e6c9;
-            opacity: 0.5;
-            cursor: default;
-        }
-        #game-board {
-            margin: 30px 0;
-            display: none;
-        }
-        #result {
-            font-size: 32px;
-            color: #d32f2f;
-            height: 50px;
-        }
+        #result-toast.show { transform: translate(-50%, -50%) scale(1); }
+
     </style>
 </head>
 <body>
-    <div id="game-container">
-        <h1 style="font-size: 42px;">五十音达人挑战 🎌</h1>
-        
-        <div class="control-panel">
-            <button id="seion-btn" class="active">清音</button>
-            <button id="yoon-btn" class="active">拗音</button>
-            <button id="dakuon-btn" class="active">浊音/半浊音</button>
-        </div>
-        
-        <div class="control-panel">
-            <button id="start-btn">スタート</button>
-            <button id="reset-btn">リセット</button>
-        </div>
 
-        <div class="info-panel">
-            <span>残り時間：<span id="timer">40</span>秒</span>
-            <span style="margin-left: 50px">得点：<span id="score">0</span>/50</span>
+    <!-- 顶部栏 -->
+    <div class="header">
+        <div class="stat-box">
+            <span class="stat-label">时间</span>
+            <span class="stat-value timer" id="timer">40</span>
         </div>
-
-        <div id="game-board"></div>
-        <div id="result"></div>
+        <div class="stat-box">
+            <span class="stat-label">得分</span>
+            <span class="stat-value" id="score">0</span>
+        </div>
+        <div class="stat-box" onclick="resetGame()" style="cursor:pointer">
+            <span class="stat-label">重置</span>
+            <span class="stat-value">↻</span>
+        </div>
     </div>
 
-    <script>
-        // 分类假名数据
-        const kanaData = {
-            seion: [
-                ["な","ナ"], ["に","ニ"], ["ぬ","ヌ"], ["ね","ネ"], ["の","ノ"],
-                ["は","ハ"], ["ひ","ヒ"], ["ふ","フ"], ["お","オ"], ["ほ","ホ"],
-                ["ま","マ"], ["み","ミ"], ["む","ム"], ["め","メ"], ["も","モ"],
-                ["や","ヤ"], ["ゆ","ユ"], ["よ","ヨ"], ["わ","ワ"], ["を","ヲ"]
-            ],
-            yoon: [
-                ["きゃ","キャ"], ["きゅ","キュ"], ["きょ","キョ"], ["しゃ","シャ"],
-                ["しゅ","シュ"], ["しょ","ショ"], ["ちゃ","チャ"], ["ちゅ","チュ"],
-                ["ちょ","チョ"], ["にゃ","ニャ"], ["にゅ","ニュ"], ["にょ","ニョ"],
-                ["みゃ","ミャ"], ["ひゃ","ヒャ"], ["ひゅ","ヒュ"], ["みゅ","ミュ"],
-                ["みょ","ミョ"], ["りゃ","リャ"], ["りゅ","リュ"], ["りょ","リョ"]
-            ],
-            dakuon: [
-                ["が","ガ"], ["ぐ","グ"], ["げ","ゲ"], ["ご","ゴ"], ["ざ","ザ"],
-                ["じ","ジ"], ["ず","ズ"], ["ぜ","ゼ"], ["ぞ","ゾ"], ["だ","ダ"],
-                ["で","デ"], ["ど","ド"], ["ば","バ"], ["ぶ","ブ"], ["ぼ","ボ"],
-                ["ぴ","ピ"], ["ぷ","プ"], ["ぺ","ペ"], ["ぽ","ポ"], ["び","ビ"]
-            ]
-        };
+    <!-- 游戏区 -->
+    <div id="game-container">
+        <div class="grid" id="game-board"></div>
+    </div>
 
-        let selectedBlocks = [];
-        let score = 0;
-        let timeLeft = 40;
-        let timerId;
-        let isPlaying = false;
-        let activeCategories = new Set(['seion', 'yoon', 'dakuon']);
+    <!-- 启动 & 设置遮罩 -->
+    <div id="overlay">
+        <h1>🇯🇵 五十音连连看</h1>
+        <p style="color:#888; margin-bottom:15px;">选择要练习的类型</p>
+        
+        <div class="category-group">
+            <button class="cat-btn active" id="btn-seion" onclick="toggleCat('seion')">清音</button>
+            <button class="cat-btn active" id="btn-yoon" onclick="toggleCat('yoon')">拗音</button>
+            <button class="cat-btn active" id="btn-dakuon" onclick="toggleCat('dakuon')">浊音</button>
+        </div>
 
-        // 初始化按钮事件
-        document.querySelectorAll('.control-panel button').forEach(btn => {
-            if(btn.id.includes('-btn') && btn.id !== 'start-btn' && btn.id !== 'reset-btn') {
-                btn.addEventListener('click', toggleCategory);
+        <button class="start-btn" onclick="startGame()">开始挑战</button>
+    </div>
+
+    <!-- 结果弹窗 -->
+    <div id="result-toast">
+        <h2 id="result-title">🎉 挑战成功!</h2>
+        <p id="result-msg">得分: 50</p>
+        <button class="start-btn" style="padding: 10px 30px; font-size: 1rem;" onclick="resetGame()">再玩一次</button>
+    </div>
+
+<script>
+    // === 音效系统 (纯代码生成，无需外部文件) ===
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    
+    function playSound(type) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+
+        if (type === 'select') {
+            // 选中：清脆短音
+            osc.frequency.setValueAtTime(400, now);
+            gain.gain.setValueAtTime(0.1, now);
+            osc.start(now); osc.stop(now + 0.1);
+        } else if (type === 'match') {
+            // 匹配：愉悦的和弦
+            osc.frequency.setValueAtTime(523.25, now); // C
+            osc.frequency.setValueAtTime(659.25, now + 0.1); // E
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.linearRampToValueAtTime(0, now + 0.3);
+            osc.start(now); osc.stop(now + 0.3);
+        } else if (type === 'error') {
+            // 错误：低沉震动
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, now);
+            osc.frequency.linearRampToValueAtTime(100, now + 0.2);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.linearRampToValueAtTime(0, now + 0.2);
+            osc.start(now); osc.stop(now + 0.2);
+        } else if (type === 'win') {
+            // 胜利：上行音阶
+            osc.frequency.setValueAtTime(400, now);
+            osc.frequency.linearRampToValueAtTime(800, now + 0.5);
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.linearRampToValueAtTime(0, now + 1.0);
+            osc.start(now); osc.stop(now + 1.0);
+        }
+    }
+
+    // === 游戏数据 ===
+    const kanaData = {
+        seion: [
+            ["な","ナ"], ["に","ニ"], ["ぬ","ヌ"], ["ね","ネ"], ["の","ノ"],
+            ["は","ハ"], ["ひ","ヒ"], ["ふ","フ"], ["お","オ"], ["ほ","ホ"],
+            ["ま","マ"], ["み","ミ"], ["む","ム"], ["め","メ"], ["も","モ"],
+            ["や","ヤ"], ["ゆ","ユ"], ["よ","ヨ"], ["わ","ワ"], ["を","ヲ"]
+        ],
+        yoon: [
+            ["きゃ","キャ"], ["きゅ","キュ"], ["きょ","キョ"], ["しゃ","シャ"],
+            ["しゅ","シュ"], ["しょ","ショ"], ["ちゃ","チャ"], ["ちゅ","チュ"],
+            ["ちょ","チョ"], ["にゃ","ニャ"], ["にゅ","ニュ"], ["にょ","ニョ"]
+        ],
+        dakuon: [
+            ["が","ガ"], ["ぐ","グ"], ["げ","ゲ"], ["ご","ゴ"], ["ざ","ザ"],
+            ["じ","ジ"], ["ず","ズ"], ["ぜ","ゼ"], ["ぞ","ゾ"], ["だ","ダ"],
+            ["で","デ"], ["ど","ド"], ["ば","バ"], ["ぶ","ブ"], ["ぼ","ボ"]
+        ]
+    };
+
+    let activeCategories = new Set(['seion', 'yoon', 'dakuon']);
+    let selectedBlocks = [];
+    let score = 0;
+    let timeLeft = 40;
+    let timerId;
+    let isPlaying = false;
+
+    // === 界面交互 ===
+    function toggleCat(cat) {
+        const btn = document.getElementById('btn-' + cat);
+        if (activeCategories.has(cat)) {
+            if (activeCategories.size > 1) { // 至少保留一个分类
+                activeCategories.delete(cat);
+                btn.classList.remove('active');
             }
+        } else {
+            activeCategories.add(cat);
+            btn.classList.add('active');
+        }
+    }
+
+    function startGame() {
+        if (audioCtx.state === 'suspended') audioCtx.resume(); // 解锁音频
+        document.getElementById('overlay').style.display = 'none';
+        document.getElementById('result-toast').classList.remove('show');
+        initGame();
+    }
+
+    function resetGame() {
+        clearInterval(timerId);
+        isPlaying = false;
+        document.getElementById('overlay').style.display = 'flex';
+        document.getElementById('game-board').innerHTML = '';
+        document.getElementById('score').textContent = '0';
+        document.getElementById('timer').textContent = '40';
+        document.getElementById('result-toast').classList.remove('show');
+    }
+
+    function initGame() {
+        score = 0;
+        timeLeft = 40;
+        selectedBlocks = [];
+        isPlaying = true;
+        document.getElementById('score').textContent = score;
+        document.getElementById('timer').textContent = timeLeft;
+
+        const board = document.getElementById("game-board");
+        board.innerHTML = "";
+
+        // 1. 收集数据
+        let allPairs = [];
+        activeCategories.forEach(cat => allPairs.push(...kanaData[cat]));
+        
+        // 2. 随机取10对 (共20张卡)
+        let selectedPairs = allPairs.sort(() => Math.random() - 0.5).slice(0, 10);
+        
+        // 3. 拆分并打乱
+        let mixedKana = selectedPairs.flatMap(pair => [pair[0], pair[1]])
+                            .sort(() => Math.random() - 0.5);
+
+        // 4. 生成卡片
+        mixedKana.forEach(kana => {
+            const card = document.createElement("div");
+            card.className = "card";
+            card.textContent = kana;
+            card.addEventListener("click", () => handleCardClick(card));
+            board.appendChild(card);
         });
-        document.getElementById('start-btn').addEventListener('click', startGame);
-        document.getElementById('reset-btn').addEventListener('click', resetGame);
 
-        function toggleCategory(e) {
-            const category = e.target.id.replace('-btn', '');
-            e.target.classList.toggle('active');
-            if(activeCategories.has(category)) {
-                activeCategories.delete(category);
-            } else {
-                activeCategories.add(category);
-            }
+        startTimer();
+    }
+
+    function handleCardClick(card) {
+        if (!isPlaying) return;
+        if (card.classList.contains("matched") || selectedBlocks.includes(card)) return;
+
+        playSound('select');
+        card.classList.add("selected");
+        selectedBlocks.push(card);
+
+        if (selectedBlocks.length === 2) {
+            checkMatch();
         }
+    }
 
-        function startGame() {
-            if(isPlaying || activeCategories.size === 0) return;
-            isPlaying = true;
-            document.getElementById('game-board').style.display = 'block';
-            initGame();
-        }
+    function checkMatch() {
+        const [c1, c2] = selectedBlocks;
+        let isMatch = false;
 
-        function resetGame() {
-            clearInterval(timerId);
-            isPlaying = false;
-            score = 0;
-            timeLeft = 40;
-            document.getElementById('score').textContent = 0;
-            document.getElementById('timer').textContent = 40;
-            document.getElementById('result').textContent = '';
-            document.getElementById('game-board').style.display = 'none';
-            selectedBlocks = [];
-        }
-
-        function initGame() {
-            const gameBoard = document.getElementById("game-board");
-            gameBoard.innerHTML = "";
-            
-            // 从激活分类中随机选择10对假名
-            let allPairs = [];
-            activeCategories.forEach(cat => {
-                allPairs.push(...kanaData[cat]);
-            });
-            
-            let selectedPairs = allPairs.sort(() => Math.random() - 0.5).slice(0, 10);
-            let mixedKana = selectedPairs.flatMap(pair => [pair[0], pair[1]])
-                                .sort(() => Math.random() - 0.5);
-
-            mixedKana.forEach(kana => {
-                const block = document.createElement("div");
-                block.className = "kana-block";
-                block.textContent = kana;
-                block.addEventListener("click", handleClick);
-                gameBoard.appendChild(block);
-            });
-
-            startTimer();
-        }
-
-        function handleClick(e) {
-            if(!isPlaying) return;
-            const block = e.target;
-            if (block.classList.contains("matched") || selectedBlocks.includes(block)) return;
-
-            block.classList.add("selected");
-            selectedBlocks.push(block);
-
-            if (selectedBlocks.length === 2) {
-                checkMatch();
-            }
-        }
-
-        function checkMatch() {
-            const [block1, block2] = selectedBlocks;
-            let isMatch = false;
-            
-            Object.values(kanaData).forEach(group => {
-                group.forEach(pair => {
-                    if ((pair[0] === block1.textContent && pair[1] === block2.textContent) ||
-                        (pair[1] === block1.textContent && pair[0] === block2.textContent)) {
-                        isMatch = true;
-                    }
-                });
-            });
-
-            if (isMatch) {
-                block1.classList.add("matched");
-                block2.classList.add("matched");
-                score += 5;
-                document.getElementById("score").textContent = score;
-                checkGameComplete();
-            } else {
-                setTimeout(() => {
-                    block1.classList.remove("selected");
-                    block2.classList.remove("selected");
-                }, 500);
-            }
-            selectedBlocks = [];
-        }
-
-        function checkGameComplete() {
-            if (score >= 50) {
-                gameOver(true);
-            }
-        }
-
-        function startTimer() {
-            clearInterval(timerId);
-            timeLeft = 40;
-            document.getElementById("timer").textContent = timeLeft;
-            
-            timerId = setInterval(() => {
-                timeLeft--;
-                document.getElementById("timer").textContent = timeLeft;
-                
-                if (timeLeft <= 0) {
-                    gameOver(false);
+        // 检查是否是一对
+        Object.values(kanaData).forEach(group => {
+            group.forEach(pair => {
+                if ((pair[0] === c1.textContent && pair[1] === c2.textContent) ||
+                    (pair[1] === c1.textContent && pair[0] === c2.textContent)) {
+                    isMatch = true;
                 }
-            }, 1000);
-        }
-
-        function gameOver(success) {
-            clearInterval(timerId);
-            isPlaying = false;
-            document.getElementById("result").textContent = success ? 
-                "🎌 完全クリア！おめでとう！" : "💦 時間切れです...";
-            document.querySelectorAll(".kana-block").forEach(block => {
-                block.style.pointerEvents = "none";
             });
+        });
+
+        if (isMatch) {
+            playSound('match');
+            c1.classList.add("matched");
+            c2.classList.add("matched");
+            c1.classList.remove("selected");
+            c2.classList.remove("selected");
+            score += 5;
+            document.getElementById("score").textContent = score;
+            
+            // 检查是否全部消除
+            const remaining = document.querySelectorAll('.card:not(.matched)').length;
+            if (remaining === 0) gameOver(true);
+        } else {
+            playSound('error');
+            setTimeout(() => {
+                c1.classList.remove("selected");
+                c2.classList.remove("selected");
+            }, 500);
         }
-    </script>
+        selectedBlocks = [];
+    }
+
+    function startTimer() {
+        clearInterval(timerId);
+        timerId = setInterval(() => {
+            timeLeft--;
+            document.getElementById("timer").textContent = timeLeft;
+            if (timeLeft <= 0) gameOver(false);
+        }, 1000);
+    }
+
+    function gameOver(success) {
+        clearInterval(timerId);
+        isPlaying = false;
+        
+        const title = document.getElementById('result-title');
+        const msg = document.getElementById('result-msg');
+        
+        if (success) {
+            playSound('win');
+            title.textContent = "🎉 挑战成功!";
+            title.style.color = "#58cc02";
+        } else {
+            playSound('error');
+            title.textContent = "⏰ 时间到了";
+            title.style.color = "#ff4b4b";
+        }
+        msg.textContent = `最终得分: ${score}`;
+        document.getElementById('result-toast').classList.add('show');
+    }
+</script>
 </body>
 </html>

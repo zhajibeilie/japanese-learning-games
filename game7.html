@@ -3,11 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<<<<<<< Updated upstream
     <title>日语听音辨位</title>
     <style>
         body {
             margin: 0;
             background: #1a1a2e;
+=======
+    <title>日语节奏大师</title>
+    <style>
+        body {
+            margin: 0;
+            background: #111;
+>>>>>>> Stashed changes
             color: white;
             font-family: "Microsoft YaHei", sans-serif;
             overflow: hidden;
@@ -15,8 +23,19 @@
             user-select: none;
         }
 
+<<<<<<< Updated upstream
         canvas { display: block; width: 100%; height: 100%; }
 
+=======
+        /* 游戏画布 */
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 界面 UI */
+>>>>>>> Stashed changes
         #ui-layer {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%;
             pointer-events: none;
@@ -27,6 +46,7 @@
             padding: 20px;
             display: flex; justify-content: space-between;
             background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent);
+<<<<<<< Updated upstream
             font-size: 1.5rem; font-weight: bold; text-shadow: 0 0 10px #e94560;
         }
 
@@ -74,10 +94,64 @@
         
         .perfect { color: #ffd700; animation: popFade 0.4s forwards; }
         .miss { color: #ff4757; animation: shakeFade 0.4s forwards; }
+=======
+            font-size: 1.5rem; font-weight: bold; text-shadow: 0 0 10px #00d2ff;
+        }
+
+        /* 判定线提示 */
+        #judgment-line-visual {
+            position: absolute;
+            bottom: 15%; /* 对应代码中的判定位置 */
+            width: 100%;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+
+        /* 菜单遮罩 */
+        #menu-layer {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 100; pointer-events: auto;
+            backdrop-filter: blur(5px);
+        }
+
+        .title { font-size: 2.5rem; color: #00d2ff; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 5px; }
+        .subtitle { color: #aaa; margin-bottom: 40px; font-size: 1rem; }
+        
+        .btn {
+            background: linear-gradient(45deg, #00d2ff, #007aff);
+            color: white; border: none; padding: 15px 60px;
+            font-size: 1.5rem; border-radius: 50px;
+            cursor: pointer; box-shadow: 0 0 20px rgba(0, 210, 255, 0.4);
+            font-weight: bold; transition: transform 0.1s;
+        }
+        .btn:active { transform: scale(0.95); }
+
+        /* 判定特效文字 */
+        .hit-feedback {
+            position: absolute;
+            left: 50%; top: 60%;
+            transform: translate(-50%, -50%);
+            font-size: 3rem; font-weight: 900;
+            opacity: 0;
+            pointer-events: none;
+            text-shadow: 0 0 20px rgba(255,255,255,0.8);
+        }
+        
+        .perfect { color: #ffeb3b; animation: popFade 0.5s forwards; }
+        .good { color: #00e676; animation: popFade 0.5s forwards; }
+        .miss { color: #ff1744; animation: shakeFade 0.5s forwards; }
+>>>>>>> Stashed changes
 
         @keyframes popFade { 0% { opacity: 0; transform: translate(-50%, -30%) scale(0.5); } 50% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); } 100% { opacity: 0; transform: translate(-50%, -60%) scale(1); } }
         @keyframes shakeFade { 0% { transform: translate(-55%, -50%); opacity: 1; } 25% { transform: translate(-45%, -50%); } 50% { transform: translate(-50%, -50%); opacity: 1; } 100% { transform: translate(-50%, -40%); opacity: 0; } }
 
+<<<<<<< Updated upstream
+=======
+        /* 红屏警告 */
+>>>>>>> Stashed changes
         #damage-overlay {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%;
             background: red; opacity: 0; pointer-events: none; transition: opacity 0.1s;
@@ -91,22 +165,35 @@
 
     <div id="ui-layer">
         <div class="top-bar">
+<<<<<<< Updated upstream
             <div id="score-display">得分: 0</div>
             <div id="bpm-display">速度: Lv.1</div>
+=======
+            <div id="score-display">SCORE: 0</div>
+            <div id="combo-display">COMBO: 0</div>
+>>>>>>> Stashed changes
         </div>
         <div id="feedback-container"></div>
     </div>
 
     <div id="menu-layer">
+<<<<<<< Updated upstream
         <div class="title">👂 听音辨位</div>
         <div class="subtitle">听到假名后，在掉落到底部前点击它</div>
         <p style="color:#888; margin-bottom: 20px;">超慢速入门版</p>
         <button class="btn" onclick="initAudioAndStart()">开始练习</button>
+=======
+        <div class="title">Rhythm Kana</div>
+        <div class="subtitle">日语节奏大师 - 音乐同步版</div>
+        <p style="color:#888; margin-bottom: 20px;">戴上耳机体验最佳 | 点击底部判定线</p>
+        <button class="btn" onclick="initAudioAndStart()">START</button>
+>>>>>>> Stashed changes
     </div>
 
     <canvas id="gameCanvas"></canvas>
 
 <script>
+<<<<<<< Updated upstream
     // === 1. 音频引擎 ===
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     let nextNoteTime = 0;
@@ -118,6 +205,18 @@
     let speed = 1.0;    // 初始下落速度 (像素/帧)，非常慢
     let level = 1;
     
+=======
+    // === 1. 音频引擎 (Web Audio API) ===
+    // 自动生成BGM和音效，无需外部文件
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    let bgmOscillators = [];
+    let nextNoteTime = 0;
+    let beatCount = 0;
+    let isPlaying = false;
+    let bpm = 100; // 初始 BPM
+    
+    // 简单的合成器音效
+>>>>>>> Stashed changes
     function playSound(type) {
         if (audioCtx.state === 'suspended') audioCtx.resume();
         const osc = audioCtx.createOscillator();
@@ -127,6 +226,7 @@
         const now = audioCtx.currentTime;
 
         if (type === 'perfect') {
+<<<<<<< Updated upstream
             osc.type = 'sine';
             osc.frequency.setValueAtTime(880, now); // A5
             gain.gain.setValueAtTime(0.2, now);
@@ -149,10 +249,44 @@
             u.lang = 'ja-JP';
             u.rate = 1.0; // 正常语速
             u.volume = 1.0;
+=======
+            // 钢琴高音 C6
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(1046.50, now);
+            gain.gain.setValueAtTime(0.3, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+            osc.start(now); osc.stop(now + 0.4);
+        } else if (type === 'good') {
+            // 钢琴中音 C5
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(523.25, now);
+            gain.gain.setValueAtTime(0.3, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+            osc.start(now); osc.stop(now + 0.3);
+        } else if (type === 'miss') {
+            // 噪音
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(100, now);
+            osc.frequency.linearRampToValueAtTime(50, now + 0.2);
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.linearRampToValueAtTime(0, now + 0.2);
+            osc.start(now); osc.stop(now + 0.2);
+        }
+    }
+
+    // 朗读假名 (TTS)
+    function speakKana(text) {
+        if ('speechSynthesis' in window) {
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = 'ja-JP';
+            u.rate = 1.5; // 语速快一点，适应节奏
+            u.volume = 0.8;
+>>>>>>> Stashed changes
             window.speechSynthesis.speak(u);
         }
     }
 
+<<<<<<< Updated upstream
     function scheduleAudio() {
         const lookahead = 0.1;
         const secondsPerBeat = 60.0 / bpm;
@@ -160,16 +294,61 @@
         while (nextNoteTime < audioCtx.currentTime + lookahead) {
             // 生成方块 (BPM很低，所以每个节拍都生成，不然等待时间太长)
             spawnTileOnBeat(beatCount); 
+=======
+    // 节奏调度器 (Metronome)
+    function scheduleAudio() {
+        const lookahead = 0.1; // 预读时间
+        const secondsPerBeat = 60.0 / bpm;
+
+        while (nextNoteTime < audioCtx.currentTime + lookahead) {
+            playBeat(nextNoteTime, beatCount);
+            // 这里触发游戏逻辑生成方块，保证绝对同步
+            spawnTileOnBeat(beatCount); 
+            
+>>>>>>> Stashed changes
             nextNoteTime += secondsPerBeat;
             beatCount++;
         }
         if (isPlaying) requestAnimationFrame(scheduleAudio);
     }
 
+<<<<<<< Updated upstream
     // === 2. 游戏逻辑 ===
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
     
+=======
+    function playBeat(time, beat) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        // 简单的鼓点逻辑：动 次 打 次
+        if (beat % 4 === 0) {
+            // Kick (重音)
+            osc.frequency.setValueAtTime(150, time);
+            osc.frequency.exponentialRampToValueAtTime(0.01, time + 0.5);
+            gain.gain.setValueAtTime(0.5, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.5);
+        } else {
+            // Hi-hat (轻音)
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(800, time); // 高频
+            gain.gain.setValueAtTime(0.1, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.05);
+        }
+
+        osc.start(time);
+        osc.stop(time + 0.5);
+    }
+
+    // === 2. 游戏核心逻辑 ===
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    // 假名池
+>>>>>>> Stashed changes
     const KANA_SETS = [
         ['あ','い','う','え','お'],
         ['か','き','く','け','こ'],
@@ -178,18 +357,35 @@
         ['な','に','ぬ','ね','の']
     ];
 
+<<<<<<< Updated upstream
     const LANES = 4;
     let laneWidth = 0;
     let judgmentLineY = 0;
     let tiles = [];
     let score = 0;
+=======
+    // 配置
+    const LANES = 4;
+    let laneWidth = 0;
+    let judgmentLineY = 0; // 判定线Y坐标
+    let tiles = [];
+    let score = 0;
+    let combo = 0;
+    let speed = 5; // 像素/帧 (随BPM动态调整)
+>>>>>>> Stashed changes
     let isGameOver = false;
 
     function resize() {
         canvas.width = window.innerWidth;
         canvas.height = window.innerHeight;
         laneWidth = canvas.width / LANES;
+<<<<<<< Updated upstream
         judgmentLineY = canvas.height * 0.85; 
+=======
+        judgmentLineY = canvas.height * 0.85; // 判定线在屏幕 85% 处
+        
+        // 更新CSS视觉线位置
+>>>>>>> Stashed changes
         document.getElementById('judgment-line-visual').style.bottom = '15%';
     }
     window.addEventListener('resize', resize);
@@ -199,6 +395,7 @@
         if (audioCtx.state === 'suspended') audioCtx.resume();
         document.getElementById('menu-layer').style.display = 'none';
         
+<<<<<<< Updated upstream
         tiles = [];
         score = 0;
         beatCount = 0;
@@ -251,16 +448,70 @@
 
     function updateHUD() {
         document.getElementById('bpm-display').innerText = `速度: Lv.${level}`;
+=======
+        // 重置状态
+        tiles = [];
+        score = 0;
+        combo = 0;
+        beatCount = 0;
+        bpm = 100; // 初始速度
+        speed = (canvas.height * 0.85) / (60 * (60/bpm) * 4); // 粗略计算速度以匹配节拍
+        // 实际上为了游戏性，我们让速度固定，生成频率随BPM
+        speed = canvas.height / 200; 
+
+        isPlaying = true;
+        nextNoteTime = audioCtx.currentTime + 0.5; // 延迟一点开始
+        isGameOver = false;
+        
+        scheduleAudio(); // 启动音频引擎
+        gameLoop();      // 启动渲染循环
+    }
+
+    // 在节拍上生成方块
+    function spawnTileOnBeat(beat) {
+        // 并不是每个节拍都生成，留点空隙更有节奏感
+        // 随机逻辑：70% 概率生成
+        if (Math.random() > 0.3) {
+            const lane = Math.floor(Math.random() * LANES);
+            // 避免同一行重叠（虽然这里是单线程生成，但为了逻辑严谨）
+            const set = KANA_SETS[Math.floor(Math.random() * KANA_SETS.length)];
+            const char = set[Math.floor(Math.random() * set.length)];
+            
+            tiles.push({
+                lane: lane,
+                y: -150, // 从屏幕上方生成
+                char: char,
+                width: laneWidth,
+                height: 150, // 琴键高度
+                active: true,
+                color: '#fff' // 默认白色
+            });
+        }
+        
+        // 难度递增：每16拍检查一次
+        if (beat % 16 === 0) {
+            bpm += 2; // 加快BPM
+            speed += 0.2; // 加快下落速度
+        }
+>>>>>>> Stashed changes
     }
 
     function update() {
         if (!isPlaying || isGameOver) return;
 
+<<<<<<< Updated upstream
+=======
+        // 移动方块
+>>>>>>> Stashed changes
         tiles.forEach(t => {
             t.y += speed;
         });
 
+<<<<<<< Updated upstream
         // 检查 Miss (完全掉出屏幕下方)
+=======
+        // 检查 Miss (掉出屏幕)
+>>>>>>> Stashed changes
         tiles.forEach(t => {
             if (t.active && t.y > canvas.height) {
                 t.active = false;
@@ -268,12 +519,17 @@
             }
         });
 
+<<<<<<< Updated upstream
+=======
+        // 清理
+>>>>>>> Stashed changes
         tiles = tiles.filter(t => t.y < canvas.height + 200);
     }
 
     function draw() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+<<<<<<< Updated upstream
         // 轨道线
         ctx.strokeStyle = 'rgba(255,255,255,0.05)';
         ctx.lineWidth = 2;
@@ -302,6 +558,37 @@
             // 文字
             ctx.fillStyle = '#fff';
             ctx.font = 'bold 60px "Microsoft YaHei"';
+=======
+        // 画轨道线
+        ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+        ctx.lineWidth = 2;
+        for (let i = 1; i < LANES; i++) {
+            ctx.beginPath();
+            ctx.moveTo(i * laneWidth, 0);
+            ctx.lineTo(i * laneWidth, canvas.height);
+            ctx.stroke();
+        }
+
+        // 画方块
+        tiles.forEach(t => {
+            const x = t.lane * laneWidth;
+            
+            // 琴键主体 (黑色背景，白色边框，类似钢琴)
+            ctx.fillStyle = t.active ? '#000' : '#333'; // 激活是黑，点过变灰
+            if (!t.active) ctx.fillStyle = t.color; // 如果是被点中的，显示特殊色
+
+            // 绘制圆角矩形
+            ctx.fillRect(x + 2, t.y, laneWidth - 4, t.height);
+            
+            // 边框
+            ctx.strokeStyle = '#00d2ff';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x + 2, t.y, laneWidth - 4, t.height);
+
+            // 文字
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 40px "Microsoft YaHei"';
+>>>>>>> Stashed changes
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(t.char, x + laneWidth/2, t.y + t.height/2);
@@ -316,12 +603,17 @@
         }
     }
 
+<<<<<<< Updated upstream
     // === 3. 判定逻辑 (宽松版) ===
+=======
+    // === 3. 输入判定 (核心爽点) ===
+>>>>>>> Stashed changes
     function handleInput(x, y) {
         if (isGameOver) return;
 
         const lane = Math.floor(x / laneWidth);
         
+<<<<<<< Updated upstream
         // 【核心修改】判定规则：
         // 只要在当前轨道，且方块还没有完全掉出判定线（y < judgmentLineY + 容错），就算 Perfect。
         // 不存在“点早了”的情况。
@@ -341,21 +633,76 @@
             document.getElementById('score-display').innerText = `得分: ${score}`;
         } else {
             // 点空了，无惩罚
+=======
+        // 寻找该轨道上最接近判定线的方块
+        // 必须是 active 的
+        const target = tiles.find(t => 
+            t.active && 
+            t.lane === lane && 
+            t.y + t.height >= judgmentLineY - 100 && // 进入判定区
+            t.y <= judgmentLineY + 100 // 还没完全掉下去
+        );
+
+        if (target) {
+            // 计算距离 (方块中心 vs 判定线)
+            const tileCenterY = target.y + target.height / 2;
+            const dist = Math.abs(tileCenterY - judgmentLineY);
+            
+            // 判定规则 (像素级)
+            if (dist <= 30) {
+                // Perfect
+                triggerFeedback('perfect');
+                score += 100;
+                target.color = '#ffeb3b'; // 金色
+            } else if (dist <= 80) {
+                // Good
+                triggerFeedback('good');
+                score += 50;
+                target.color = '#00e676'; // 绿色
+            } else {
+                // Miss (点太早或太晚，但在范围内)
+                triggerFeedback('miss');
+                combo = 0;
+                score -= 20;
+                target.color = '#ff1744'; // 红色
+            }
+            
+            target.active = false; // 标记为已处理
+            speakKana(target.char); // 朗读
+            combo++;
+            updateScore();
+        } else {
+            // 空点 (点到了轨道但没有方块) -> 视为 Miss 吗？通常音游不扣分，但这里为了严谨可以不处理
+>>>>>>> Stashed changes
         }
     }
 
     function handleMiss() {
         triggerFeedback('miss');
+<<<<<<< Updated upstream
         // 震动 + 红屏
         if (navigator.vibrate) navigator.vibrate(200);
         const overlay = document.getElementById('damage-overlay');
         overlay.style.opacity = 0.5;
         setTimeout(() => overlay.style.opacity = 0, 150);
+=======
+        combo = 0;
+        updateScore();
+        
+        // 震动 + 红屏
+        if (navigator.vibrate) navigator.vibrate(200);
+        const overlay = document.getElementById('damage-overlay');
+        overlay.style.opacity = 0.3;
+        setTimeout(() => overlay.style.opacity = 0, 100);
+
+        // 检查失败条件 (比如分数 < -500 或者 连续Miss 10次，这里简化为一直玩)
+>>>>>>> Stashed changes
     }
 
     function triggerFeedback(type) {
         playSound(type);
         
+<<<<<<< Updated upstream
         const el = document.createElement('div');
         el.className = `hit-feedback ${type}`;
         el.innerText = type === 'perfect' ? 'PERFECT!' : 'MISS';
@@ -365,6 +712,30 @@
 
     // 交互监听
     canvas.addEventListener('mousedown', e => handleInput(e.clientX, e.clientY));
+=======
+        // 创建浮动文字
+        const el = document.createElement('div');
+        el.className = `hit-feedback ${type}`;
+        el.innerText = type.toUpperCase();
+        document.getElementById('feedback-container').appendChild(el);
+        
+        // 动画结束后移除
+        setTimeout(() => el.remove(), 500);
+    }
+
+    function updateScore() {
+        document.getElementById('score-display').innerText = `SCORE: ${score}`;
+        document.getElementById('combo-display').innerText = `COMBO: ${combo}`;
+    }
+
+    // === 事件监听 ===
+    // 鼠标
+    canvas.addEventListener('mousedown', e => {
+        handleInput(e.clientX, e.clientY);
+    });
+
+    // 触摸 (支持多点触控)
+>>>>>>> Stashed changes
     canvas.addEventListener('touchstart', e => {
         e.preventDefault();
         for (let i = 0; i < e.changedTouches.length; i++) {
