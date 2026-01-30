@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>极速俄罗斯方块 | 日语特训营</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif; /* 统一微软雅黑 */
+        }
+
+        :root {
+            --primary: #FF6B6B;
+            --secondary: #4ECDC4;
+            --jp-pink: #FFB6C1; /* 樱花粉，日语主题色 */
+            --jp-blue: #87CEEB;
+            --dark: #2C3E50;
+            --light: #f8f9fa;
+        }
+
+        body {
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        /* 模式选择界面 */
+        #mode-select {
+            text-align: center;
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        #mode-select h1 {
+            color: var(--primary);
+            margin-bottom: 10px;
+            font-size: 2rem;
+        }
+
+        #mode-select p {
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .mode-btns {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+        }
+
+        .mode-btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 30px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .basic-mode { background: var(--secondary); }
+        .challenge-mode { background: var(--primary); }
+        .mode-btn:hover { transform: scale(1.05); box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
+
+        .jp-type-select {
+            margin-bottom: 30px;
+        }
+
+        .jp-type-select label {
+            margin: 0 15px;
+            font-size: 1.1rem;
+            cursor: pointer;
+        }
+
+        /* 游戏主界面 */
+        #game-container {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 600px;
+            background: white;
+            padding: 15px 20px;
+            border-radius: 15px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+
+        .info-item {
+            text-align: center;
+            flex: 1;
+        }
+
+        .info-item h3 {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .info-item p {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--dark);
+        }
+
+        .time-warning {
+            color: var(--primary);
+            animation: flash 1s infinite;
+        }
+
+        @keyframes flash {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        /* 游戏画布+侧边 */
+        .game-main {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+        }
+
+        #tetris-canvas {
+            border: 3px solid var(--dark);
+            border-radius: 5px;
+            background: #f0f0f0;
+        }
+
+        .game-side {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        #next-block {
+            width: 120px;
+            height: 120px;
+            border: 2px solid var(--dark);
+            border-radius: 5px;
+            background: #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .control-btns {
+            display: flex;
+            gap: 10px;
+        }
+
+        .ctrl-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 10px;
+            background: var(--dark);
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .ctrl-btn:hover {
+            background: var(--primary);
+        }
+
+        /* 移动端虚拟按键 */
+        .mobile-controls {
+            display: none;
+            margin-top: 20px;
+            gap: 10px;
+            flex-direction: column;
+        }
+
+        .mobile-row {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .mobile-btn {
+            width: 80px;
+            height: 80px;
+            border: none;
+            border-radius: 10px;
+            background: var(--dark);
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        /* 结算面板 */
+        #result-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+        }
+
+        .modal-content h2 {
+            color: var(--primary);
+            margin-bottom: 20px;
+        }
+
+        .result-item {
+            margin: 10px 0;
+            font-size: 1.2rem;
+        }
+
+        .result-item span {
+            font-weight: bold;
+            color: var(--secondary);
+        }
+
+        .modal-btns {
+            margin-top: 30px;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .modal-btn {
+            padding: 10px 30px;
+            border: none;
+            border-radius: 25px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .restart-btn { background: var(--primary); color: white; }
+        .back-btn { background: #eee; color: var(--dark); }
+
+        /* 适配移动端 */
+        @media (max-width: 768px) {
+            .game-main {
+                flex-direction: column;
+                align-items: center;
+            }
+            .mobile-controls {
+                display: flex;
+            }
+            .info-item p {
+                font-size: 1.2rem;
+            }
+            #tetris-canvas {
+                width: 100%;
+                height: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 模式选择界面 -->
+    <div id="mode-select">
+        <h1>极速俄罗斯方块（日语版）</h1>
+        <p>N5平片假名/单词配对，手速与记忆的双重挑战！</p>
+        <div class="mode-btns">
+            <button class="mode-btn basic-mode" onclick="startGame('basic')">基础模式 <br>（无限时·加速挑战）</button>
+            <button class="mode-btn challenge-mode" onclick="startGame('challenge')">挑战模式 <br>（2分钟·刷最高分）</button>
+        </div>
+        <div class="jp-type-select">
+            <label><input type="radio" name="jpType" value="kana" checked> 平假名-片假名（入门）</label>
+            <label><input type="radio" name="jpType" value="word"> 单词-假名（进阶）</label>
+        </div>
+        <button class="ctrl-btn" onclick="window.location.href='index.html'"><i class="fas fa-arrow-left"></i> 返回游戏大厅</button>
+    </div>
+
+    <!-- 游戏主界面 -->
+    <div id="game-container">
+        <div class="game-info">
+            <div class="info-item">
+                <h3>分数</h3>
+                <p id="score">0</p>
+            </div>
+            <div class="info-item">
+                <h3>速度</h3>
+                <p id="speed">0.8s/格</p>
+            </div>
+            <div class="info-item" id="time-wrap" style="display: none;">
+                <h3>剩余时间</h3>
+                <p id="time">120</p>
+            </div>
+            <div class="info-item">
+                <h3>连击</h3>
+                <p id="combo">0</p>
+            </div>
+        </div>
+        <div class="game-main">
+            <canvas id="tetris-canvas" width="300" height="600"></canvas>
+            <div class="game-side">
+                <div id="next-block"><h3>下一个</h3></div>
+                <div class="control-btns">
+                    <button class="ctrl-btn" onclick="restartGame()"><i class="fas fa-redo"></i> 重开</button>
+                    <button class="ctrl-btn" onclick="backToSelect()"><i class="fas fa-arrow-left"></i> 返回</button>
+                </div>
+            </div>
+        </div>
+        <!-- 移动端虚拟按键 -->
+        <div class="mobile-controls">
+            <div class="mobile-row">
+                <button class="mobile-btn" onclick="rotateBlock()"><i class="fas fa-rotate-right"></i></button>
+            </div>
+            <div class="mobile-row">
+                <button class="mobile-btn" onclick="moveBlock('left')"><i class="fas fa-arrow-left"></i></button>
+                <button class="mobile-btn" onclick="moveBlock('down')"><i class="fas fa-arrow-down"></i></button>
+                <button class="mobile-btn" onclick="moveBlock('right')"><i class="fas fa-arrow-right"></i></button>
+            </div>
+            <div class="mobile-row">
+                <button class="mobile-btn" onclick="dropBlock()"><i class="fas fa-skull-crossbones"></i> 落底</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 结算弹窗 -->
+    <div id="result-modal">
+        <div class="modal-content">
+            <h2 id="result-title">游戏结束</h2>
+            <div class="result-item">本次分数：<span id="final-score">0</span></div>
+            <div class="result-item" id="history-score-wrap" style="display: none;">历史最高分：<span id="history-score">0</span></div>
+            <div class="result-item">消除组数：<span id="clear-count">0</span></div>
+            <div class="modal-btns">
+                <button class="modal-btn restart-btn" onclick="restartGame()">重新挑战</button>
+                <button class="modal-btn back-btn" onclick="backToSelect()">返回大厅</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let canvas, ctx;
+        let currentMode = ''; // basic/challenge
+        let currentJpType = ''; // kana/word
+        let score = 0;
+        let combo = 0;
+        let clearCount = 0;
+        let dropSpeed = 800; // 初始下落速度：800ms/格
+        let dropTimer = null;
+        let gameOver = false;
+        let remainingTime = 120; // 挑战模式初始时间：2分钟
+        let timeTimer = null;
+        let historyScore = JSON.parse(localStorage.getItem('jpTetrisHistoryScore')) || 0;
+
+        // 游戏画布配置
+        const BLOCK_SIZE = 30; // 方块格子大小
+        const COLS = 10; // 列数
+        const ROWS = 20; // 行数
+        const CANVAS_WIDTH = COLS * BLOCK_SIZE;
+        const CANVAS_HEIGHT = ROWS * BLOCK_SIZE;
+
+        // 日语词库（N5入门，可无限扩展）
+        const JP_KANA = [ // 平假名-片假名组
+            { hira: 'あ', kata: 'ア', color: '#FFB6C1' },
+            { hira: 'か', kata: 'カ', color: '#FF6B6B' },
+            { hira: 'さ', kata: 'サ', color: '#4ECDC4' },
+            { hira: 'た', kata: 'タ', color: '#45B7D1' },
+            { hira: 'な', kata: 'ナ', color: '#96CEB4' },
+            { hira: 'は', kata: 'ハ', color: '#FFEAA7' },
+            { hira: 'ま', kata: 'マ', color: '#DDA0DD' },
+            { hira: 'や', kata: 'ヤ', color: '#FFA07A' },
+            { hira: 'ら', kata: 'ラ', color: '#20B2AA' },
+            { hira: 'わ', kata: 'ワ', color: '#87CEFA' }
+        ];
+        const JP_WORDS = [ // N5单词-假名组
+            { word: '林檎', kana: 'りんご', color: '#FF6B6B' },
+            { word: 'ペン', kana: 'ぺん', color: '#4ECDC4' },
+            { word: '本', kana: 'ほん', color: '#FFB6C1' },
+            { word: '鉛筆', kana: 'えんぴつ', color: '#96CEB4' },
+            { word: '鞄', kana: 'かばん', color: '#FFEAA7' },
+            { word: '電車', kana: 'でんしゃ', color: '#DDA0DD' },
+            { word: '学校', kana: 'がっこう', color: '#FFA07A' },
+            { word: '食事', kana: 'しょくじ', color: '#20B2AA' },
+            { word: '水', kana: 'みず', color: '#87CEFA' },
+            { word: '茶', kana: 'ちゃ', color: '#45B7D1' }
+        ];
+
+        // 经典7种俄罗斯方块形状（坐标基于中心）
+        const SHAPES = [
+            { shape: [[1,1,1,1]], name: 'I' }, // 直线
+            { shape: [[1,1],[1,1]], name: 'O' }, // 正方形
+            { shape: [[1,1,1],[0,1,0]], name: 'T' }, // T型
+            { shape: [[1,1,1],[1,0,0]], name: 'L' }, // L型
+            { shape: [[1,1,1],[0,0,1]], name: 'J' }, // J型
+            { shape: [[1,1,0],[0,1,1]], name: 'S' }, // S型
+            { shape: [[0,1,1],[1,1,0]], name: 'Z' }  // Z型
+        ];
+
+        // 游戏区域（二维数组，记录每个格子的内容）
+        let gameBoard = Array(ROWS).fill().map(() => Array(COLS).fill(null));
+        // 当前方块/下一个方块
+        let currentBlock = null;
+        let nextBlock = null;
+
+        // 初始化游戏
+        function initGame() {
+            canvas = document.getElementById('tetris-canvas');
+            ctx = canvas.getContext('2d');
+            canvas.width = CANVAS_WIDTH;
+            canvas.height = CANVAS_HEIGHT;
+
+            // 重置游戏状态
+            score = 0;
+            combo = 0;
+            clearCount = 0;
+            dropSpeed = 800;
+            gameOver = false;
+            gameBoard = Array(ROWS).fill().map(() => Array(COLS).fill(null));
+            document.getElementById('score').textContent = score;
+            document.getElementById('speed').textContent = `${(dropSpeed/1000).toFixed(1)}s/格`;
+            document.getElementById('combo').textContent = combo;
+
+            // 生成初始方块
+            currentBlock = createRandomBlock();
+            nextBlock = createRandomBlock();
+            drawNextBlock();
+
+            // 启动下落定时器
+            startDropTimer();
+
+            // 挑战模式启动计时
+            if (currentMode === 'challenge') {
+                remainingTime = 120;
+                document.getElementById('time-wrap').style.display = 'block';
+                document.getElementById('time').textContent = remainingTime;
+                startTimeTimer();
+            } else {
+                document.getElementById('time-wrap').style.display = 'none';
+            }
+
+            // 绑定键盘事件
+            bindKeyEvents();
+        }
+
+        // 创建随机方块（绑定日语元素）
+        function createRandomBlock() {
+            const shape = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+            const jpData = currentJpType === 'kana' 
+                ? JP_KANA[Math.floor(Math.random() * JP_KANA.length)] 
+                : JP_WORDS[Math.floor(Math.random() * JP_WORDS.length)];
+            // 初始位置（顶部中间）
+            const x = Math.floor(COLS / 2) - Math.floor(shape.shape[0].length / 2);
+            const y = 0;
+            return {
+                shape: shape.shape,
+                x: x,
+                y: y,
+                jp: jpData,
+                name: shape.name
+            };
+        }
+
+        // 绘制当前方块
+        function drawCurrentBlock() {
+            currentBlock.shape.forEach((row, y) => {
+                row.forEach((cell, x) => {
+                    if (cell) {
+                        const drawX = (currentBlock.x + x) * BLOCK_SIZE;
+                        const drawY = (currentBlock.y + y) * BLOCK_SIZE;
+                        // 绘制方块背景
+                        ctx.fillStyle = currentBlock.jp.color;
+                        ctx.fillRect(drawX, drawY, BLOCK_SIZE-1, BLOCK_SIZE-1); // -1留间隙
+                        ctx.strokeStyle = '#fff';
+                        ctx.strokeRect(drawX, drawY, BLOCK_SIZE-1, BLOCK_SIZE-1);
+                        // 绘制日语文字
+                        ctx.fillStyle = '#000';
+                        ctx.font = '16px Microsoft YaHei';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        const text = currentJpType === 'kana' 
+                            ? (Math.random() > 0.5 ? currentBlock.jp.hira : currentBlock.jp.kata) 
+                            : (Math.random() > 0.5 ? currentBlock.jp.word : currentBlock.jp.kana);
+                        ctx.fillText(text, drawX + BLOCK_SIZE/2, drawY + BLOCK_SIZE/2);
+                    }
+                });
+            });
+        }
+
+        // 绘制游戏区域
+        function drawGameBoard() {
+            // 清空画布
+            ctx.fillStyle = '#f0f0f0';
+            ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+            // 绘制已落地的方块
+            gameBoard.forEach((row, y) => {
+                row.forEach((cell, x) => {
+                    if (cell) {
+                        const drawX = x * BLOCK_SIZE;
+                        const drawY = y * BLOCK_SIZE;
+                        ctx.fillStyle = cell.color;
+                        ctx.fillRect(drawX, drawY, BLOCK_SIZE-1, BLOCK_SIZE-1);
+                        ctx.strokeStyle = '#fff';
+                        ctx.strokeRect(drawX, drawY, BLOCK_SIZE-1, BLOCK_SIZE-1);
+                        // 绘制日语文字
+                        ctx.fillStyle = '#000';
+                        ctx.font = '16px Microsoft YaHei';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(cell.text, drawX + BLOCK_SIZE/2, drawY + BLOCK_SIZE/2);
+                    }
+                });
+            });
+            // 绘制当前方块
+            drawCurrentBlock();
+        }
+
+        // 绘制下一个方块
+        function drawNextBlock() {
+            const nextCanvas = document.getElementById('next-block');
+            const nextCtx = nextCanvas.getContext('2d') || (() => {
+                const canvas = document.createElement('canvas');
+                canvas.width = 120;
+                canvas.height = 120;
+                nextCanvas.innerHTML = '';
+                nextCanvas.appendChild(canvas);
+                return canvas.getContext('2d');
+            })();
+            // 清空下一个方块区域
+            nextCtx.fillStyle = '#f0f0f0';
+            nextCtx.fillRect(0, 0, 120, 120);
+            // 绘制下一个方块
+            nextBlock.shape.forEach((row, y) => {
+                row.forEach((cell, x) => {
+                    if (cell) {
+                        const drawX = x * BLOCK_SIZE + 30; // 居中
+                        const drawY = y * BLOCK_SIZE + 30;
+                        nextCtx.fillStyle = nextBlock.jp.color;
+                        nextCtx.fillRect(drawX, drawY, BLOCK_SIZE-1, BLOCK_SIZE-1);
+                        nextCtx.strokeStyle = '#fff';
+                        nextCtx.strokeRect(drawX, drawY, BLOCK_SIZE-1, BLOCK_SIZE-1);
+                        // 绘制日语文字
+                        nextCtx.fillStyle = '#000';
+                        nextCtx.font = '16px Microsoft YaHei';
+                        nextCtx.textAlign = 'center';
+                        nextCtx.textBaseline = 'middle';
+                        const text = currentJpType === 'kana' 
+                            ? (Math.random() > 0.5 ? nextBlock.jp.hira : nextBlock.jp.kata) 
+                            : (Math.random() > 0.5 ? nextBlock.jp.word : nextBlock.jp.kana);
+                        nextCtx.fillText(text, drawX + BLOCK_SIZE/2, drawY + BLOCK_SIZE/2);
+                    }
+                });
+            });
+        }
+
+        // 碰撞检测
+        function checkCollision(block, offsetX = 0, offsetY = 0) {
+            for (let y = 0; y < block.shape.length; y++) {
+                for (let x = 0; x < block.shape[y].length; x++) {
+                    if (block.shape[y][x]) {
+                        const newX = block.x + x + offsetX;
+                        const newY = block.y + y + offsetY;
+                        // 检测边界
+                        if (newX < 0 || newX >= COLS || newY >= ROWS) return true;
+                        // 检测已落地方块
+                        if (newY >= 0 && gameBoard[newY][newX]) return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        // 移动方块
+        function moveBlock(direction) {
+            if (gameOver) return;
+            if (direction === 'left' && !checkCollision(currentBlock, -1)) {
+                currentBlock.x--;
+                playSound('move');
+            } else if (direction === 'right' && !checkCollision(currentBlock, 1)) {
+                currentBlock.x++;
+                playSound('move');
+            } else if (direction === 'down' && !checkCollision(currentBlock, 0, 1)) {
+                currentBlock.y++;
+                playSound('move');
+            }
+            drawGameBoard();
+        }
+
+        // 旋转方块
+        function rotateBlock() {
+            if (gameOver) return;
+            // 旋转逻辑：矩阵转置+反转
+            const rotated = currentBlock.shape[0].map((_, index) => 
+                currentBlock.shape.map(row => row[index]).reverse()
+            );
+            const originalShape = currentBlock.shape;
+            currentBlock.shape = rotated;
+            // 旋转后碰撞则还原
+            if (checkCollision(currentBlock)) {
+                currentBlock.shape = originalShape;
+                return;
+            }
+            playSound('move');
+            drawGameBoard();
+        }
+
+        // 方块落底
+        function dropBlock() {
+            if (gameOver) return;
+            while (!checkCollision(currentBlock, 0, 1)) {
+                currentBlock.y++;
+            }
+            landBlock();
+            playSound('drop');
+        }
+
+        // 方块落地，固定到游戏区域
+        function landBlock() {
+            currentBlock.shape.forEach((row, y) => {
+                row.forEach((cell, x) => {
+                    if (cell) {
+                        const boardX = currentBlock.x + x;
+                        const boardY = currentBlock.y + y;
+                        if (boardY < 0) {
+                            // 方块堆到顶部，游戏结束
+                            gameOver = true;
+                            stopGame();
+                            showResult();
+                            return;
+                        }
+                        // 记录落地方块的日语信息
+                        const text = currentJpType === 'kana' 
+                            ? (Math.random() > 0.5 ? currentBlock.jp.hira : currentBlock.jp.kata) 
+                            : (Math.random() > 0.5 ? currentBlock.jp.word : currentBlock.jp.kana);
+                        gameBoard[boardY][boardX] = {
+                            color: currentBlock.jp.color,
+                            text: text,
+                            group: currentJpType === 'kana' ? currentBlock.jp.hira : currentBlock.jp.word // 分组标识，用于消除
+                        };
+                    }
+                });
+            });
+            // 检测消除
+            checkClear();
+            // 生成新方块
+            currentBlock = nextBlock;
+            nextBlock = createRandomBlock();
+            drawNextBlock();
+            drawGameBoard();
+        }
+
+        // 检测消除（同组元素满行即消除）
+        function checkClear() {
+            let clearRows = [];
+            // 遍历每一行，检测是否满行且为同组
+            gameBoard.forEach((row, y) => {
+                // 检测是否满行
+                const isFull = row.every(cell => cell !== null);
+                if (isFull) {
+                    // 检测是否为同组
+                    const group = row[0].group;
+                    const isSameGroup = row.every(cell => cell.group === group);
+                    if (isSameGroup) {
+                        clearRows.push(y);
+                    }
+                }
+            });
+            // 处理消除
+            if (clearRows.length > 0) {
+                clearCount += clearRows.length;
+                combo++;
+                // 计算分数
+                let addScore = clearRows.length * 10 * (combo > 1 ? 2 : 1); // 连击翻倍
+                score += addScore;
+                document.getElementById('score').textContent = score;
+                document.getElementById('combo').textContent = combo;
+                // 播放消除音效
+                playSound(clearRows.length > 1 ? 'combo' : 'clear');
+                // 执行消除动画（简单版，可扩展樱花粒子）
+                clearRows.forEach(y => {
+                    gameBoard.splice(y, 1);
+                    gameBoard.unshift(Array(COLS).fill(null));
+                });
+                // 提升下落速度（每100分提速）
+                if (score % 100 === 0 && dropSpeed > 333) { // 333ms/格 ≈ 3格/秒
+                    dropSpeed -= 50; // 每次提速50ms
+                    document.getElementById('speed').textContent = `${(dropSpeed/1000).toFixed(1)}s/格`;
+                    // 重启定时器，应用新速度
+                    stopDropTimer();
+                    startDropTimer();
+                }
+                drawGameBoard();
+            } else {
+                // 无消除，重置连击
+                combo = 0;
+                document.getElementById('combo').textContent = combo;
+            }
+        }
+
+        // 启动下落定时器
+        function startDropTimer() {
+            dropTimer = setInterval(() => {
+                if (!checkCollision(currentBlock, 0, 1)) {
+                    currentBlock.y++;
+                } else {
+                    landBlock();
+                }
+                drawGameBoard();
+            }, dropSpeed);
+        }
+
+        // 停止下落定时器
+        function stopDropTimer() {
+            clearInterval(dropTimer);
+            dropTimer = null;
+        }
+
+        // 启动挑战模式计时
+        function startTimeTimer() {
+            timeTimer = setInterval(() => {
+                remainingTime--;
+                document.getElementById('time').textContent = remainingTime;
+                // 最后30秒红色闪烁提醒
+                if (remainingTime <= 30) {
+                    document.getElementById('time').classList.add('time-warning');
+                }
+                // 时间到，游戏结束
+                if (remainingTime <= 0) {
+                    gameOver = true;
+                    stopGame();
+                    showResult();
+                }
+            }, 1000);
+        }
+
+        // 停止计时
+        function stopTimeTimer() {
+            clearInterval(timeTimer);
+            timeTimer = null;
+        }
+
+        // 停止游戏
+        function stopGame() {
+            stopDropTimer();
+            stopTimeTimer();
+            playSound('gameover');
+        }
+
+        // 显示结算结果
+        function showResult() {
+            // 更新历史最高分
+            if (currentMode === 'challenge' && score > historyScore) {
+                historyScore = score;
+                localStorage.setItem('jpTetrisHistoryScore', JSON.stringify(historyScore));
+                document.getElementById('history-score-wrap').style.display = 'block';
+                document.getElementById('history-score').textContent = historyScore;
+                document.getElementById('result-title').textContent = '挑战成功！';
+            } else {
+                document.getElementById('history-score-wrap').style.display = currentMode === 'challenge' ? 'block' : 'none';
+            }
+            // 填充结算数据
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('clear-count').textContent = clearCount;
+            // 显示弹窗
+            document.getElementById('result-modal').style.display = 'flex';
+        }
+
+        // 播放音效（内置Web Audio，无外部依赖）
+        function playSound(type) {
+            if (!('AudioContext' in window)) return;
+            const ctx = new AudioContext();
+            const oscillator = ctx.createOscillator();
+            const gainNode = ctx.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(ctx.destination);
+            // 不同音效的频率/时长
+            switch (type) {
+                case 'move': // 移动/旋转：轻脆短音
+                    oscillator.frequency.value = 880;
+                    gainNode.gain.value = 0.1;
+                    oscillator.type = 'sine';
+                    oscillator.start();
+                    oscillator.stop(ctx.currentTime + 0.05);
+                    break;
+                case 'drop': // 落底：稍重短音
+                    oscillator.frequency.value = 660;
+                    gainNode.gain.value = 0.15;
+                    oscillator.type = 'square';
+                    oscillator.start();
+                    oscillator.stop(ctx.currentTime + 0.1);
+                    break;
+                case 'clear': // 单消除：炫彩长音
+                    oscillator.frequency.value = 1000;
+                    gainNode.gain.value = 0.2;
+                    oscillator.type = 'sine';
+                    oscillator.start();
+                    oscillator.stop(ctx.currentTime + 0.2);
+                    break;
+                case 'combo': // 连击：升调长音
+                    oscillator.frequency.value = 1200;
+                    gainNode.gain.value = 0.2;
+                    oscillator.type = 'sine';
+                    oscillator.start();
+                    oscillator.frequency.exponentialRampToValueAtTime(1500, ctx.currentTime + 0.3);
+                    oscillator.stop(ctx.currentTime + 0.3);
+                    break;
+                case 'gameover': // 游戏结束：降调短音
+                    oscillator.frequency.value = 500;
+                    gainNode.gain.value = 0.2;
+                    oscillator.type = 'square';
+                    oscillator.start();
+                    oscillator.frequency.exponentialRampToValueAtTime(200, ctx.currentTime + 0.5);
+                    oscillator.stop(ctx.currentTime + 0.5);
+                    break;
+            }
+        }
+
+        // 绑定键盘事件
+        function bindKeyEvents() {
+            document.addEventListener('keydown', (e) => {
+                if (gameOver) return;
+                switch (e.key) {
+                    case 'ArrowLeft': moveBlock('left'); break;
+                    case 'ArrowRight': moveBlock('right'); break;
+                    case 'ArrowDown': moveBlock('down'); break;
+                    case 'ArrowUp': rotateBlock(); break;
+                    case ' ': dropBlock(); break; // 空格落底
+                    case 'r': restartGame(); break; // R重开
+                    case 'q': backToSelect(); break; // Q返回
+                }
+            });
+        }
+
+        // 开始游戏
+        function startGame(mode) {
+            currentMode = mode;
+            currentJpType = document.querySelector('input[name="jpType"]:checked').value;
+            // 切换界面
+            document.getElementById('mode-select').style.display = 'none';
+            document.getElementById('game-container').style.display = 'flex';
+            // 初始化游戏
+            initGame();
+        }
+
+        // 重开游戏
+        function restartGame() {
+            document.getElementById('result-modal').style.display = 'none';
+            stopGame();
+            startGame(currentMode);
+        }
+
+        // 返回模式选择
+        function backToSelect() {
+            stopGame();
+            document.getElementById('result-modal').style.display = 'none';
+            document.getElementById('game-container').style.display = 'none';
+            document.getElementById('mode-select').style.display = 'block';
+            // 重置时间样式
+            document.getElementById('time').classList.remove('time-warning');
+        }
+    </script>
+</body>
+</html>

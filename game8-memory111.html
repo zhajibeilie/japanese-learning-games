@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>钢琴块2 - 核心复刻版</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: "Microsoft YaHei"; }
+        body { display: flex; justify-content: center; align-items: center; min-height: 100vh; background: #1a1a1a; color: #fff; }
+        /* 游戏容器 */
+        #piano-game { width: 320px; height: 600px; border: 2px solid #fff; border-radius: 10px; position: relative; overflow: hidden; background: #2c2c2c; }
+        /* 4列轨道 */
+        .tracks { display: flex; width: 100%; height: 100%; }
+        .track { flex: 1; border-right: 1px solid #444; position: relative; }
+        .track:last-child { border-right: none; }
+        /* 琴键 */
+        .piano-key { width: 100%; height: 80px; background: #000; position: absolute; top: -80px; border-radius: 5px; display: flex; justify-content: center; align-items: center; font-size: 20px; color: #fff; }
+        /* 判定线（底部） */
+        #judge-line { width: 100%; height: 5px; background: #ff6b6b; position: absolute; bottom: 100px; z-index: 10; }
+        /* 分数/生命/速度显示 */
+        .game-info { position: absolute; top: 20px; width: 100%; display: flex; justify-content: space-around; font-size: 18px; font-weight: bold; z-index: 20; }
+        /* 判定提示（Perfect/Good/Miss） */
+        #judge-tip { position: absolute; bottom: 120px; left: 50%; transform: translateX(-50%); font-size: 30px; font-weight: bold; z-index: 20; opacity: 0; transition: opacity 0.3s ease; }
+        /* 游戏结束弹窗 */
+        #game-over { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 100; }
+        #game-over h2 { font-size: 40px; margin-bottom: 20px; color: #ff6b6b; }
+        #game-over p { font-size: 24px; margin: 10px 0; }
+        #restart { padding: 10px 30px; margin-top: 30px; border: none; border-radius: 25px; background: #ff6b6b; color: #fff; font-size: 18px; font-weight: bold; cursor: pointer; transition: transform 0.3s ease; }
+        #restart:hover { transform: scale(1.05); }
+        /* 移动端适配 */
+        @media (max-width: 375px) { #piano-game { width: 100%; height: 100vh; border: none; border-radius: 0; } }
+    </style>
+</head>
+<body>
+    <div id="piano-game">
+        <!-- 4列轨道 -->
+        <div class="tracks">
+            <div class="track" data-index="0"></div>
+            <div class="track" data-index="1"></div>
+            <div class="track" data-index="2"></div>
+            <div class="track" data-index="3"></div>
+        </div>
+        <!-- 判定线 -->
+        <div id="judge-line"></div>
+        <!-- 游戏信息 -->
+        <div class="game-info">
+            <div>分数：<span id="score">0</span></div>
+            <div>生命：<span id="life">3</span></div>
+        </div>
+        <!-- 判定提示 -->
+        <div id="judge-tip"></div>
+        <!-- 游戏结束弹窗 -->
+        <div id="game-over">
+            <h2>游戏结束</h2>
+            <p>最终分数：<span id="final-score">0</span></p>
+            <button id="restart">重新开始</button>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量 - 游戏核心配置
+        const game = document.getElementById('piano-game');
+        const tracks = document.querySelectorAll('.track');
+        const judgeLine = document.getElementById('judge-line');
+        const scoreDom = document.getElementById('score');
+        const lifeDom = document.getElementById('life');
+        const judgeTip = document.getElementById('judge-tip');
+        const gameOver = document.getElementById('game-over');
+        const finalScore = document.getElementById('final-score');
+        const restartBtn = document.getElementById('restart');
+
+        // 游戏参数（可调整）
+        const TRACK_COUNT = 4; // 轨道数
+        const KEY_HEIGHT = 80; // 琴键高度
+        const JUDGE_LINE_Y = 500; // 判定线Y坐标（底部100px）
+        let dropSpeed = 3; // 初始下落速度（px/帧）
+        let score = 0; // 分数
+        let life = 3; // 生命
+        let isPlaying = true; // 是否正在游戏
+        let keyList = []; // 琴键列表（存储所有琴键DOM和信息）
+        let keyId = 0; // 琴键唯一ID
+
+        // 初始化游戏
+        function initGame() {
+            // 重置参数
+            dropSpeed = 3;
+            score = 0;
+            life = 3;
+            isPlaying = true;
+            keyList = [];
+            scoreDom.textContent = score;
+            lifeDom.textContent = life;
+            gameOver.style.display = 'none';
+            // 清空所有琴键
+            tracks.forEach(track => track.innerHTML = '');
+            // 开始生成琴键（每隔500ms生成一个，可根据BPM调整）
+            setInterval(() => {
+                if (isPlaying) createPianoKey();
+            }, 500);
+            // 开始帧动画（琴键下落）
+            animate();
+        }
+
+        // 生成琴键（随机轨道，可替换为固定节奏）
+        function createPianoKey() {
+            const trackIndex = Math.floor(Math.random() * TRACK_COUNT); // 随机轨道
+            const track = tracks[trackIndex];
+            const key = document.createElement('div');
+            key.className = 'piano-key';
+            key.dataset.id = keyId++;
+            key.dataset.track = trackIndex;
+            key.style.top = `-80px`;
+            // 【日语版改造点1】替换琴键为日语假名
+            // key.textContent = ['あ', 'か', 'さ', 'た'][trackIndex];
+            track.appendChild(key);
+            // 存入琴键列表
+            keyList.push({
+                dom: key,
+                y: -80, // 初始Y坐标
+                track: trackIndex,
+                id: key.dataset.id
+            });
+        }
+
+        // 帧动画（核心，琴键下落+越界检测）
+        function animate() {
+            if (!isPlaying) return;
+            // 遍历所有琴键，更新位置
+            keyList.forEach((key, index) => {
+                key.y += dropSpeed;
+                key.dom.style.top = `${key.y}px`;
+                // 越界检测：琴键底部超过判定线20px，判定为Miss
+                if (key.y > JUDGE_LINE_Y + 20) {
+                    removeKey(key, index);
+                    judge('miss');
+                }
+            });
+            // 递归调用，实现60帧/秒动画
+            requestAnimationFrame(animate);
+        }
+
+        // 琴键点击事件（PC+移动端）
+        tracks.forEach(track => {
+            // PC端鼠标点击
+            track.addEventListener('click', (e) => {
+                if (!isPlaying) return;
+                const trackIndex = parseInt(track.dataset.index);
+                clickKey(trackIndex);
+            });
+            // 移动端触屏点击
+            track.addEventListener('touchstart', (e) => {
+                e.preventDefault(); // 阻止默认行为
+                if (!isPlaying) return;
+                const trackIndex = parseInt(track.dataset.index);
+                clickKey(trackIndex);
+            });
+        });
+
+        // 点击琴键核心逻辑（判定+计分+反馈）
+        function clickKey(trackIndex) {
+            // 找到当前轨道最下方的琴键（即将到达判定线的）
+            const currentKey = keyList.find(key => key.track === trackIndex && key.y < JUDGE_LINE_Y + KEY_HEIGHT);
+            if (!currentKey) return; // 无琴键，点击无效
+
+            // 计算琴键中心与判定线的距离（核心判定依据）
+            const keyCenterY = currentKey.y + KEY_HEIGHT / 2;
+            const distance = Math.abs(keyCenterY - JUDGE_LINE_Y);
+
+            // 判定结果
+            if (distance <= 5) {
+                judge('perfect');
+                score += 100;
+            } else if (distance <= 15) {
+                judge('good');
+                score += 50;
+            } else {
+                judge('miss');
+                return;
+            }
+
+            // 更新分数+提升难度（每1000分加快速度）
+            scoreDom.textContent = score;
+            if (score % 1000 === 0 && dropSpeed < 8) {
+                dropSpeed += 0.5;
+            }
+
+            // 移除琴键
+            const keyIndex = keyList.findIndex(item => item.id === currentKey.id);
+            removeKey(currentKey, keyIndex);
+
+            // 播放钢琴音效（根据判定）
+            playSound(distance <= 5 ? 'perfect' : 'good');
+        }
+
+        // 判定结果处理（视觉+生命反馈）
+        function judge(type) {
+            // 显示判定提示
+            judgeTip.style.opacity = 1;
+            if (type === 'perfect') {
+                judgeTip.textContent = 'Perfect';
+                judgeTip.style.color = '#4ecdc4';
+            } else if (type === 'good') {
+                judgeTip.textContent = 'Good';
+                judgeTip.style.color = '#ffd700';
+            } else if (type === 'miss') {
+                judgeTip.textContent = 'Miss';
+                judgeTip.style.color = '#ff6b6b';
+                // 扣生命
+                life--;
+                lifeDom.textContent = life;
+                // 生命为0，游戏结束
+                if (life <= 0) {
+                    gameOverFunc();
+                }
+            }
+            // 300ms后隐藏提示
+            setTimeout(() => {
+                judgeTip.style.opacity = 0;
+            }, 300);
+        }
+
+        // 移除琴键
+        function removeKey(key, index) {
+            key.dom.remove();
+            keyList.splice(index, 1);
+        }
+
+        // 游戏结束
+        function gameOverFunc() {
+            isPlaying = false;
+            finalScore.textContent = score;
+            gameOver.style.display = 'flex';
+            playSound('gameover');
+        }
+
+        // 音效播放（核心：钢琴声+判定音效，Web Audio无外部依赖）
+        function playSound(type) {
+            if (!('AudioContext' in window)) return;
+            const ctx = new AudioContext();
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.connect(g);
+            g.connect(ctx.destination);
+            g.gain.value = 0.1; // 音量
+
+            // 不同音效的频率（钢琴声频率范围：261Hz（C4）- 523Hz（C5））
+            const freq = {
+                perfect: 523, // 高音C5
+                good: 392,    // G4
+                miss: 261,    // 低音C4
+                gameover: 220 // A3
+            };
+
+            o.frequency.value = freq[type];
+            o.type = 'sine'; // 正弦波，接近钢琴声
+            o.start();
+            // 音效时长
+            o.stop(ctx.currentTime + (type === 'gameover' ? 0.5 : 0.1));
+        }
+
+        // 重新开始游戏
+        restartBtn.addEventListener('click', initGame);
+
+        // 初始化游戏
+        initGame();
+
+        // 给轨道添加data-index属性（方便获取轨道索引）
+        tracks.forEach((track, index) => {
+            track.dataset.index = index;
+        });
+    </script>
+</body>
+</html>
